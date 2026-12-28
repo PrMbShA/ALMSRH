@@ -1,7 +1,7 @@
 /* غرف توب 30 تبقى على معرّفاتها القديمة. لا تُرسل رسائل بين اللعبتين. */
 (function(){
 'use strict';
-const prefix='masrah30-p7-v3-',BEAT=3500,DROP=12000;
+const prefix='masrah30-p7-v31-',BEAT=3500,DROP=12000;
 const read=(name,tab=false)=>{try{return JSON.parse((tab?sessionStorage:localStorage).getItem(prefix+name))}catch(e){return null}};
 const write=(name,v,tab=false)=>{try{const store=tab?sessionStorage:localStorage;if(v===null)store.removeItem(prefix+name);else store.setItem(prefix+name,JSON.stringify(v));return true}catch(e){return false}};
 const code=local=>String((local?0:100000)+crypto.getRandomValues(new Uint32Array(1))[0]%(local?100000:900000)).padStart(6,'0');

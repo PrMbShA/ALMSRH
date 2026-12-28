@@ -8,8 +8,8 @@ const team=name=>({name,score:0,flipUsed:false});
 const buzz=()=>({winner:null,serverTimestamp:null,tried:[],lockedTo:null});
 function create(code,title,a,b,local){
  const party7State={
-   phase:'lobby',currentRound:null,pausedAt:null,buzz:buzz(),teams:{a:team(clean(a)||'الأحمر'),b:team(clean(b)||'الأخضر')},
-   bossLock:{a:null,b:null},revealed:false,result:'',sound:{music:false,effects:true}
+   phase:'lobby',limit:0,over:false,currentRound:null,pausedAt:null,buzz:buzz(),teams:{a:team(clean(a)||'الأحمر'),b:team(clean(b)||'الأخضر')},
+   bossLock:{a:null,b:null},revealed:false,result:'',sound:{music:true,effects:true}
  };
  return {gameMode:'party7',protocol:3,id:uid(),code,title:clean(title,25)||'سهرة المسرح',local,rev:0,party7State,
    members:[],answers:{},order:{a:[],b:[]},updated:Date.now()};
@@ -58,7 +58,8 @@ function remove(r,id){
    s.buzz.winner=null;s.buzz.serverTimestamp=null;s.buzz.tried=s.buzz.tried.filter(t=>t!==m.team);s.phase='playing';
  }
  r.members=r.members.filter(p=>p!==m);delete r.answers[id];
- if(s.phase==='playing'&&textKind(questionKind(r))&&ready(r))s.phase='judging';
+ if(r.queue)r.queue=r.queue.filter(x=>x.id!==id);
+ if(s.phase==='playing'&&together(questionKind(r))&&ready(r))s.phase='judging';
  touch(r);
 }
 function claim(r,m,release=false){
@@ -84,12 +85,21 @@ function receive(r,m,msg,now=Date.now()){
    const a=r.order[m.team],i=msg.index,j=i+msg.step;
    if(!Number.isInteger(i)||![-1,1].includes(msg.step)||!a[i]||!a[j]||msg.version!==a.join(''))return 'تغيّر الترتيب';
    [a[i],a[j]]=[a[j],a[i]];
+   if(a.map(x=>r.card.items[x-1]).join('|')===r.card.key)win(s,m.team,points(q,elapsed(s,now)),now);
  }else if(textKind(k)&&msg.action==='answer'&&respondents(r).includes(m.id)){
    const text=clean(msg.text,100);
-   if(!text)return 'اكتب إجابة أولًا';
+   if(!normalize(text))return 'اكتب إجابة أولًا';
    if(r.answers[m.id])return 'وصلت إجابتك من قبل';
+   if(!together(k)){
+     const ms=elapsed(s,now),t=m.team;
+     if(ms<q.duration)return 'انتظر اختفاء الصورة';
+     if(ms<q.cool[t])return 'انتظر ثانيتين';
+     if(q.tries[t]>=(k===2?1:k===7?2:Infinity))return 'انتهت محاولاتكم';
+     q.tries[t]++;
+     r.queue.push({ticket:uid(),team:t,id:m.id,text,score:points(q,ms),ms});
+   }
    r.answers[m.id]={text,at:now};
-   if(ready(r))s.phase='judging';
+   if(together(k)&&ready(r))s.phase='judging';
  }else return 'هذا الإجراء غير متاح الآن';
  touch(r);return '';
 }
@@ -98,16 +108,59 @@ function elapsed(s,now=Date.now()){
  return q?.startedAt?Math.max(0,(q.finishedAt||s.pausedAt||now)-q.startedAt-q.pausedMs):0;
 }
 function finish(s,result,now){
+ if(s.limit&&s.currentRound.number>=s.limit)s.over=true;
  s.phase='results';s.result=result;
  if(s.currentRound)s.currentRound.finishedAt=s.pausedAt||now;
  s.pausedAt=null;
 }
-// لاحقًا نربط السحب ببنك الأسئلة ومحرك توزيع الفقرات السبع.
-function draw(r,kind){
- const s=r.party7State;
- s.currentRound={number:(s.currentRound?.number||0)+1,id:uid(),kind,questionId:'sample-'+kind,startedAt:null,pausedMs:0,finishedAt:null,players:[]};
- s.phase='intro';s.buzz=buzz();s.result='';s.pausedAt=null;s.revealed=false;
- r.answers={};r.order={a:[3,1,2],b:[3,1,2]};
+// بنك البداية. البطاقة الخاصة بالهوست لا تدخل في النسخة العامة إلا بعد انتهاء السؤال.
+const bank=[[],
+ [['كم ضلعًا للمسدس؟','6'],['ما أكبر كوكب في مجموعتنا الشمسية؟','المشتري'],['ما عاصمة المغرب؟','الرباط'],['كم لاعبًا يبدأ المباراة في فريق كرة القدم؟','11'],['أي بحر يقع غرب السعودية؟','الأحمر'],['كم دقيقة في ساعتين ونصف؟','150'],['ما الكوكب الأحمر؟','المريخ'],['كم عدد ألوان قوس قزح؟','7']],
+ [['من كان في الوسط؟','الذرة',25,[2,5,1]],['من كان على اليمين؟','البطاطس',20,[6,4,0]],['كم علبة فشار شفت؟','اثنتان',15,[0,5,1]],['من كان على اليسار؟','الناتشوز',20,[5,2,3]],['من كان لابس نظارة شمسية؟','فشار الجبن',15,[3,2,0]],['كم حبة طماطم شفت؟','ثلاث',25,[4,4,5,4,1]]],
+ [['من الأصغر إلى الأكبر','3|11|25|42|100'],['من الأقرب للشمس إلى الأبعد','عطارد|الزهرة|الأرض|المريخ|المشتري'],['من الأقصر إلى الأطول','ثانية|دقيقة|ساعة|يوم|أسبوع'],['رتّب الشهور من بداية السنة','فبراير|أبريل|يونيو|أغسطس|نوفمبر'],['من الأصغر مساحة إلى الأكبر','البحرين|قطر|الكويت|الإمارات|السعودية'],['رتب أيام الأسبوع بداية من الأحد','الأحد|الاثنين|الأربعاء|الخميس|السبت']],
+ ['سمّ لونًا','اكتب نوع بيتزا','سمّ فاكهة صيفية','وش تشرب مع الفطور؟','سمّ نادٍ سعودي','وش أول شيء تاخذه للبر؟'].map(x=>[x]),
+ ['سمّ دولة عربية','سمّ حيوانًا','اكتب نوع سيارة','سمّ لاعب كرة قدم','سمّ مدينة سعودية','سمّ أكلة شعبية'].map(x=>[x]),
+ [['وش المثل؟','الوقت كالسيف',15,'⏳ ⚔️'],['وش المثل؟','الصبر مفتاح الفرج',20,'⏳ 🔑 🚪'],['وش المثل؟','عصفور في اليد خير من عشرة على الشجرة',25,'🐦 ✋ > ١٠ 🐦 🌳'],['وش التعبير؟','قلب من ذهب',15,'❤️ 🥇'],['وش المثل؟','يد واحدة لا تصفق',20,'✋ 🚫 👏'],['وش المثل؟','العين بصيرة واليد قصيرة',25,'👁️ 🔭 ✋ 📏']],
+ ['فشار مملح','فشار كراميل','فشار جبن','ناتشوز','طماطم','ذرة','بطاطس'].map((x,i)=>['مين الشخصية؟',x,0,[i]])
+];
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function draw(r,k){
+ const s=r.party7State,prev=s.currentRound,number=(prev?.number||0)+(s.phase==='intro'?0:1);
+ const used=r.used||(r.used={});
+ let available=bank[k].map((_,i)=>i).filter(i=>!used[k]?.includes(i));
+ if(!available.length){used[k]=[];available=bank[k].map((_,i)=>i)}
+ if(prev?.kind===k&&available.length>1)available=available.filter(i=>i!==prev.index);
+ const index=shuffle(available)[0], [prompt,key,value,art]=bank[k][index];
+ const q=s.currentRound={number,id:uid(),kind:k,index,questionId:k+'-'+index,startedAt:null,pausedMs:0,finishedAt:null,players:[],value:value||0,duration:k===2?(30-value)*400:0,tries:{a:0,b:0},cool:{a:0,b:0},delta:{a:0,b:0},marks:{}};
+ r.card={prompt,key,art};r.answers={};r.queue=[];r.order={a:[],b:[]};
+ if(k===3){
+   const sorted=key.split('|'),items=shuffle([...sorted]);
+   if(items.join('|')===key)items.reverse();
+   r.card.items=items;
+   r.order.a=items.map((_,i)=>i+1);r.order.b=[...r.order.a];
+ }
+ s.phase='intro';s.buzz=buzz();s.pausedAt=null;s.result='';s.revealed=false;
+}
+function normalize(x){return x.normalize('NFKC').toLowerCase().replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/[٠-٩]/g,d=>String(d.charCodeAt(0)-1632)).replace(/[\sـً-ٟ،,.!؟?]/g,'')}
+function points(q,ms){
+ if(q.kind===1)return 10;
+ if(together(q.kind))return 40;
+ if(q.value)return q.value;
+ return ms<10000?25:ms<20000?20:15;
+}
+function award(s,t,n){s.teams[t].score+=n;s.currentRound.delta[t]+=n}
+function win(s,t,n,now){
+ award(s,t,n);s.currentRound.winner=t;
+ finish(s,'فاز فريق '+s.teams[t].name+' • +'+n,now);
+}
+function availableTeams(r){return ['a','b'].filter(t=>r.party7State.currentRound.players.some(id=>byId(r,id)?.team===t))}
+function suggest(r){
+ const q=r.party7State.currentRound;
+ for(const t of availableTeams(r)){
+   const values=q.players.filter(id=>byId(r,id)?.team===t).map(id=>normalize(r.answers[id].text));
+   const count=new Set(values).size;
+   q.marks[t]=q.kind===4?count===1:count===values.length;
+ }
 }
 function control(r,action,arg,now=Date.now()){
  const s=r.party7State,q=s.currentRound,k=q?.kind;
@@ -120,31 +173,60 @@ function control(r,action,arg,now=Date.now()){
  }else if(action==='pause'&&['playing','judging'].includes(s.phase)){
    if(s.pausedAt){q.pausedMs+=Math.max(0,now-s.pausedAt);s.pausedAt=null}else s.pausedAt=now;
  }else if(s.pausedAt)return 'استأنف الجولة أولًا';
+ else if(action==='final'&&s.phase==='results'&&!s.over)s.over=true;
+ else if(s.over)return 'انتهت المباراة';
  else if(action==='draw'&&['lobby','intro','results'].includes(s.phase)){
-   const choice=Number(arg)||1+Math.floor(Math.random()*7);
+   const pool=[1,2,3,4,5,6,7].filter(i=>!(r.history?.length>=3&&r.history.slice(-3).every(j=>j===i)));
+   const choice=Number(arg)||shuffle(pool)[0];
    if(!Number.isInteger(choice)||!kinds[choice])return 'اختر فقرة';
-   if(s.phase==='intro')s.currentRound.number--;
+
    draw(r,choice);
  }else if(action==='start'&&['intro','lobby','results'].includes(s.phase)){
    if(s.phase!=='intro')draw(r,1);
    const round=s.currentRound;
    round.players=roster(r).filter(m=>m.online).map(m=>m.id);
+   if(!round.players.length)return 'نحتاج لاعب متصل';
+   if(round.kind!==1&&!together(round.kind)&&!respondents(r).length)return 'نحتاج ريّس متصل';
+   (r.used[round.kind]||(r.used[round.kind]=[])).push(round.index);
+   (r.history||(r.history=[])).push(round.kind);
    round.startedAt=now;s.phase='playing';
  }else if(action==='skip'&&['playing','judging','intro'].includes(s.phase)){
-   finish(s,'تجاوز الهوست التجربة',now);
- }else if(action==='reveal'&&textKind(k)&&s.phase==='judging'&&ready(r)){
-   s.revealed=true;
+   finish(s,'تجاوز الهوست السؤال',now);
+ }else if(action==='reveal'&&together(k)&&s.phase==='judging'&&ready(r)&&!s.revealed){
+   s.revealed=true;suggest(r);
+ }else if(action==='toggle'&&s.phase==='judging'&&s.revealed&&availableTeams(r).includes(arg)){
+   q.marks[arg]=!q.marks[arg];
+ }else if(action==='approve'&&s.phase==='judging'&&s.revealed&&ready(r)){
+   const results=availableTeams(r).map(t=>{
+     const n=q.marks[t]?40:-20;award(s,t,n);
+     return s.teams[t].name+(n>0?' +40':' −20');
+   });
+   finish(s,results.join('  •  '),now);
  }else if(['correct','wrong'].includes(action)&&['playing','judging'].includes(s.phase)){
-   // تحكيم تجريبي. توصل قواعد النقاط الخاصة بكل فقرة هنا في المرحلة التالية.
-   const ok=action==='correct',b=s.buzz,t=k===1?b.winner?.team:arg;
-   if(!['a','b'].includes(t))return 'انتظر ضغطة الجرس';
-   if(k!==1&&k!==3&&!Object.keys(r.answers).some(id=>byId(r,id)?.team===t))return 'ما وصل جواب من هذا الفريق';
+   const ok=action==='correct',b=s.buzz;
    if(k===1){
-     s.teams[t].score+=ok?10:-5;
-     if(!ok&&b.tried.length<2){
-       b.lockedTo=t==='a'?'b':'a';b.winner=null;b.serverTimestamp=null;s.phase='playing';
-     }else finish(s,ok?'الجرس لفريق '+s.teams[t].name+'  •  +10':'انتهت محاولات الفريقين',now);
-   }else finish(s,s.teams[t].name+(ok?' • إجابة صحيحة':' • إجابة خاطئة')+' (تجريبي)',now);
+     if(!b.winner||arg!==b.winner.id)return 'انتظر الجرس';
+     const t=b.winner.team;
+     if(ok)win(s,t,10,now);
+     else{
+       award(s,t,-5);const other=t==='a'?'b':'a';
+       if(!b.tried.includes(other)&&availableTeams(r).includes(other)){
+         b.lockedTo=other;b.winner=null;b.serverTimestamp=null;s.phase='playing';
+       }else finish(s,'انتهت المحاولات',now);
+     }
+   }else{
+     const first=r.queue[0];
+     if(!first||arg!==first.ticket)return 'انتظر الإجابة الحالية';
+     const {id,team:t,score}=first;
+     r.queue.shift();
+     if(ok)win(s,t,score,now);
+     else{
+       if(k===2)award(s,t,-5);
+       delete r.answers[id];
+       if(k===6)q.cool[t]=elapsed(s,now)+2000;
+       if(!r.queue.length&&respondents(r).every(x=>q.tries[byId(r,x).team]>=(k===2?1:k===7?2:Infinity)))finish(s,'انتهت المحاولات',now);
+     }
+   }
  }else return 'هذا الإجراء غير متاح الآن';
  touch(r);return '';
 }
@@ -154,7 +236,13 @@ function view(r){
  const members=r.members.map(({id,name,team,role,online})=>({id,name,team,role,online}));
  const sent=Object.keys(r.answers),answers={};
  if(party7State.revealed)for(const id of sent)answers[id]={text:r.answers[id].text};
- return {id,gameMode,code,title,local,rev,party7State,order,members,sent,answers};
+ const card={};
+ if(r.card&&party7State.phase!=='intro'){
+   const {prompt,items,art,key}=r.card;
+   Object.assign(card,{prompt,items,art});
+   if(party7State.phase==='results')card.key=key;
+ }
+ return {id,gameMode,code,title,local,rev,party7State,order,members,sent,answers,card};
 }
-scope.P7={uid,kinds,create,player,roster,byId,member,active,questionKind,together,textKind,respondents,ready,touch,join,remove,receive,elapsed,control,view};
+scope.P7={points,uid,kinds,create,player,roster,byId,member,active,questionKind,together,textKind,respondents,ready,touch,join,remove,receive,elapsed,control,view};
 })(typeof window==='undefined'?globalThis:window);

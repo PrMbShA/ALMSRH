@@ -8,7 +8,7 @@ const digits=s=>s.replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)&15)).replace
 const label={display:'شاشة العرض',boss:'الريّس',player:'مشارك',host:'الهوست'};
 const phases={lobby:'الانتظار',intro:'قبل الجولة',playing:'الجولة شغّالة',judging:'عند الهوست',results:'النتيجة'};
 const file=location.protocol==='file:',title=esc(Masrah.party7);
-let room,me,net,role='',status='',connected=false,preview,toastTimeout,selection={team:'a',role:'player',name:''},draft='',whichRound,chosen='1',judgeTeam='a',code='',busy=false,ended=false;
+let room,me,net,role='',status='',connected=false,preview,toastTimeout,selection={team:'a',role:'player',name:''},draft='',whichRound,chosen='1',code='',busy=false,ended=false;
 const loop=new Audio('./party7-loop.mp3'),laugh=new Audio('./laugh.mp3');
 loop.loop=true;loop.volume=.38;laugh.volume=.45;
 function say(msg){
@@ -20,7 +20,7 @@ const badge=(name,cls='')=>`<span class="tag ${cls}">${name}</span>`;
 const icon=(pos='0% 0%',type='')=>`<i class="actor ${type}" style="background-position:${pos}" aria-hidden="true"></i>`;
 const card=(content,cls='')=>`<section class="sheet ${cls}">${content}</section>`;
 const intro=()=>`<div class="logo">${icon('100% 100%')}<div><small>مسرح 30</small><h1>${title}</h1></div></div>`;
-const foot=()=>`<footer><span>✦</span> <bdi>V3.0 ALPHA</bdi> <span>✦</span></footer>`;
+const foot=()=>`<footer><span>✦</span> <bdi>V3.1 ALPHA</bdi> <span>✦</span></footer>`;
 const back=()=>`<a class="back" href="./index.html">→ &nbsp; اختيار اللعبة</a>`;
 const homeBtn=()=>`<a href="./party7.html" class="btn pale">الرجوع للغرف</a>`;
 function paint(html,cls=''){
@@ -38,6 +38,7 @@ function home(){
  <label>اسم الغرفة<input id="title" maxlength="25" placeholder="سهرة المسرح" autocomplete="off"></label>
  <div class="fields"><label>الفريق الأول<input id="a" maxlength="18" placeholder="الأحمر"></label>
  <label>الفريق الثاني<input id="b" maxlength="18" placeholder="الأخضر"></label></div>
+ <label>نهاية المباراة<select id="limit"><option value="0">بقرار الهوست</option>${[5,10,15,20,25,30,40,50].map(n=>' <option value="'+n+'">'+n+' سؤال</option>').join('')}</select></label>
  <button class="red" ${file?'disabled':''}>أنشئ غرفة</button>
  ${button('local','تجربة بتبويبات المتصفح','pale small','',file)}
  </form>`)}
@@ -102,47 +103,71 @@ function lists(admin=false,answers=false){
    </section>`;
  }).join('')}</div>`;
 }
-const samples=['','اضغط الجرس أول ما تشوف الإشارة','وش الشخصية اللي على الشاشة؟','رتّب الأرقام من الأصغر للأكبر','بدون كلام، اكتبوا نفس لون الفاكهة اللي في بالكم','بدون كلام، كل واحد يكتب فاكهة مختلفة','وش يرمز له التاج؟','مين الشخصية ورا الضباب؟'];
 function order(t,canMove){
  const a=room.order[t];
- return `<section><h3>${esc(room.party7State.teams[t].name)}</h3>${a.map((v,i)=>`<div class="number"><b>${v}</b>${canMove?`<div>${button('up','↑','pale',i,i===0)} ${button('down','↓','pale',i,i===2)}</div>`:''}</div>`).join('')}</section>`;
+ return `<section><h3>${esc(room.party7State.teams[t].name)}</h3>${a.map((v,i)=>`<div class="number"><b>${esc(room.card.items[v-1])}</b>${canMove?`<div>${button('up','↑','pale',i,i===0)} ${button('down','↓','pale',i,i===a.length-1)}</div>`:''}</div>`).join('')}</section>`;
+}
+function art(icons){
+ return icons.map(i=>icon((i%3)*50+'% '+Math.floor(i/3)*50+'%','snack')).join('');
 }
 function board(){
- const s=room.party7State,q=s.currentRound,k=q?.kind,b=s.buzz,large=role==='display';
+ const s=room.party7State,q=s.currentRound,k=q?.kind,b=s.buzz,c=room.card;
  if(!q)return card(`<div class="standby">${icon('100% 100%')}<div><small>الغرفة مفتوحة</small><h2>بانتظار إشارة الهوست</h2><p>ادخل «${title}» من جوالك واكتب الرمز</p><div class="code">${code}</div></div></div>`,'board');
  const sent=room.sent||Object.keys(room.answers);
- const feedback=k===1?(b.winner?`<h2>جرس ${esc(b.winner.name)}</h2><p>فريق ${esc(s.teams[b.winner.team].name)}</p>`:b.lockedTo?`<h3>فرصة السرقة لفريق ${esc(s.teams[b.lockedTo].name)}</h3>`:''):
- k===3?(large?`<div class="lists">${order('a',false)}${order('b',false)}</div>`:''):
- `<p>وصلت ${sent.length} من ${P7.respondents(room).length} إجابات</p>`;
- return card(`<div class="strip"><span>جولة ${q.number} • تجربة</span>${badge(s.pausedAt?'متوقفة':phases[s.phase])}<bdi id="clock">00:00</bdi></div>
- <h2>${P7.kinds[k]}</h2>
- ${s.pausedAt?'<h3>الهوست وقّف الجولة مؤقتًا</h3>':s.phase==='intro'?'<p>استعدوا… الهوست بيبدأ الجولة</p>':s.phase==='results'?`<h3>${esc(s.result)}</h3>`:`
- ${[2,6,7].includes(k)?`<div class="pict" ${k===7?'id="mist"':''}>${icon(k===6?'100% 100%':'50% 50%',k===6?'':'snack')}</div>`:''}
- <p class="question">${samples[k]}</p>${feedback}`}
- ${s.revealed?lists(false,true):''}`,'board');
+ let main='';
+ if(s.pausedAt)main='<p>الهوست وقّف الجولة مؤقتًا</p>';
+ else if(s.phase==='intro'){
+   const rules=['','الأسرع يجاوب بصوته. صح +10 وخطأ −5 والجرس ينتقل للخصم.','احفظوا الصورة. بعد ما تختفي، كل ريّس يرسل مرة واحدة. الخطأ −5.','كل ريّس يرتب بالسهمين. أول ترتيب صحيح يفوز دون خصم.','ممنوع الكلام. اكتبوا نفس الإجابة، كل شخص مرة واحدة.','ممنوع الكلام. اكتبوا إجابات مختلفة كليًا داخل فريقكم.','كل ريّس يخمّن المعنى. بعد الخطأ انتظر ثانيتين وحاول مجددًا.','الصورة تتضح خلال 30 ثانية. لكل ريّس محاولتان.'];
+   main='<p>'+rules[k]+'</p><p class="help">استعدوا… الهوست بيبدأ الجولة</p>';
+ }
+ else if(s.phase==='results'){
+   const a=s.teams.a,b=s.teams.b;
+   if(s.over)main=`<h2>${a.score===b.score?'تعادل الفريقين':'بطل المسرح ★ '+esc((a.score>b.score?a:b).name)}</h2>`;
+   main+=`<h3>${esc(s.result)}</h3>${c.key?'<p>الإجابة • '+esc(c.key.split('|').join('، '))+'</p>':''}`;
+   if(me&&q.winner&&P7.active(room,me.id))main+=me.team===q.winner?'<h2>فزتوا!</h2>':'<div class="splat">'+art([8,8,8])+'</div><p>هاردلك!</p>';
+ }else{
+   if(!me&&k===2)main=`<div id="memory" class="stripart">${art(c.art)}</div>`;
+   if(!me&&k===6)main=`<div class="rebus" dir="ltr">${c.art}</div>`;
+   if(!me&&k===7)main=`<div class="pict" id="mist" style="filter:blur(24px)">${art(c.art)}</div>`;
+   main+=`<p class="question" id="prompt">${P7.together(k)?'ممنوع الكلام • ':''}${me&&[2,6,7].includes(k)?'تابع شاشة العرض':esc(c.prompt)}</p>`;
+   if(k===1)main+=b.winner?`<h2>جرس ${esc(b.winner.name)}</h2><p>فريق ${esc(s.teams[b.winner.team].name)}</p>`:b.lockedTo?`<h3>فرصة السرقة لفريق ${esc(s.teams[b.lockedTo].name)}</h3>`:'';
+   if(k===3&&(!me||me.role!=='boss'))main+=`<div class="lists">${order('a',false)}${order('b',false)}</div>`;
+   if(P7.together(k))main+=`<p>وصلت ${sent.length} من ${P7.respondents(room).length} إجابات</p>`;
+   main+='<p class="help" id="worth"></p>';
+ }
+ return card(`<div class="strip"><span>سؤال ${q.number}${s.limit?' / '+s.limit:''}</span>${badge(s.over?'نهاية المباراة':s.pausedAt?'متوقفة':phases[s.phase])}<bdi id="clock">00:00</bdi></div>
+ <h2>${P7.kinds[k]}</h2>${main}${s.revealed?lists(false,true):''}`,'board');
 }
+
 function links(){
  const link=(role,text)=>`<div class="invite">${button('copy',text,'pale',role)}<a class="btn green" href="${esc(invite(role))}" target="_blank" rel="noopener">فتح</a></div>`;
  return card(`<small>رمز الغرفة</small><div class="code">${code}</div>${link('player','نسخ دعوة اللاعبين')}${link('display','نسخ رابط العرض')}
  <p class="help">${room.local?'جرّب الأدوار بفتح عدة تبويبات في نفس المتصفح على هذا الجهاز.':'خلّ صفحة الهوست مفتوحة والشاشة شغّالة طول الجلسة.'}</p>`,'tickets');
 }
 function controls(){
- const s=room.party7State,q=s.currentRound,k=q?.kind,play=['playing','judging'].includes(s.phase);
- const name=s.phase==='intro'?'ابدأ الجولة':'ابدأ التجربة';
+ const s=room.party7State,q=s.currentRound,k=q?.kind,live=['playing','judging'].includes(s.phase);
  const options=P7.kinds.slice(1).map((v,i)=>`<option value="${i+1}" ${+chosen===i+1?'selected':''}>${v}</option>`).join('');
- const answerTeams=['a','b'].filter(t=>k===3||Object.keys(room.answers).some(id=>P7.byId(room,id)?.team===t));
- if(!answerTeams.includes(judgeTeam))judgeTeam=answerTeams[0]||'a';
- const judge=k===1?!!s.buzz.winner:answerTeams.length>0;
- return card(`<h3>تحكم الهوست</h3>
- ${!play?`<div class="line"><select aria-label="فقرة للتجربة" id="kind">${options}</select>${button('draw','سحب عشوائي','pale')}</div>
- ${button('start',name,'red wide')}`:`
- <div class="fields">${button('pause',s.pausedAt?'استئناف':'إيقاف مؤقت','gold')}${button('skip','تجاوز','pale','',!!s.pausedAt)}</div>
- ${P7.textKind(k)&&!s.revealed?`<div class="private"><small>خاص بالهوست</small>${lists(false,true)}</div>
- ${button('reveal','كشف الإجابات على العرض','gold wide','',s.phase!=='judging'||!!s.pausedAt)}`:''}
- ${k!==1&&judge?`<div class="line">${answerTeams.map(t=>button('judge',esc(s.teams[t].name),judgeTeam===t?'gold':'pale',t)).join('')}</div>`:''}
- <div class="fields">${button('correct','✓ صح','green',judgeTeam,!judge||!!s.pausedAt)}${button('wrong','✕ خطأ','red',judgeTeam,!judge||!!s.pausedAt)}</div>`}
- <div class="line sounds">${button('music','الموسيقى '+(s.sound.music?'✓':'×'),'mini '+(s.sound.music?'green':'pale'))}${button('effects','المؤثرات '+(s.sound.effects?'✓':'×'),'mini '+(s.sound.effects?'green':'pale'))}</div>
- <p class="help">التجربة تحسب نقاط الجرس فقط. باقي الفقرات لاختبار الأدوار والمزامنة.</p>`,'controls');
+ const next=room.queue?.[0],check=k===1?s.buzz.winner?.id:next?.ticket;
+ let ui='';
+ if(s.over)ui='<p>انتهت المباراة • النتيجة على شاشة العرض</p>';
+ else if(!live){
+   ui=`<div class="line"><select aria-label="اختيار الفقرة" id="kind">${options}</select>${button('draw','سحب عشوائي','gold')}</div>
+   ${button('start',s.phase==='intro'?'ابدأ الجولة':'ابدأ الفقرة المختارة','red wide')}
+   ${s.phase==='results'?button('final','إعلان النتيجة النهائية','pale wide'):''}`;
+ }else{
+   ui=`<div class="fields">${button('pause',s.pausedAt?'استئناف':'إيقاف مؤقت','gold')}${button('skip','تجاوز','pale','',!!s.pausedAt)}</div>`;
+   if(!s.pausedAt){
+     if(P7.together(k)){
+       if(!s.revealed)ui+=`<div class="private"><small>خاص بالهوست</small>${lists(false,true)}</div>${button('reveal','كشف الإجابات للفريقين','gold wide','',!P7.ready(room))}`;
+       else ui+=`<p class="help">اضغط على حكم الفريق لتغييره قبل الاعتماد</p><div class="line">${Object.keys(q.marks).map(t=>button('toggle',esc(s.teams[t].name)+(q.marks[t]?' ✓ +40':' ✕ −20'),q.marks[t]?'green':'red',t)).join('')}</div>${button('approve','اعتماد النقاط','gold wide')}`;
+     }else if(k===3)ui+='<p>أول ترتيب صحيح يفوز تلقائيًا</p>';
+     else{
+       ui+=`<div class="private"><small>الإجابة للهوست</small><h3>${esc(room.card.key)}</h3>${next?`<p>${esc(s.teams[next.team].name)} • ${esc(next.text)} • ${next.score} نقطة</p><small>حسب أسبقية الوصول • في الانتظار ${room.queue.length-1}</small>`:''}</div>`;
+       if(check)ui+=`<div class="fields">${button('correct','✓ صح','green',check)}${button('wrong','✕ خطأ','red',check)}</div>`;
+     }
+   }
+ }
+ return card(`<h3>تحكم الهوست</h3>${ui}<div class="line sounds">${button('music','الموسيقى '+(s.sound.music?'✓':'×'),'mini '+(s.sound.music?'green':'pale'))}${button('effects','المؤثرات '+(s.sound.effects?'✓':'×'),'mini '+(s.sound.effects?'green':'pale'))}</div><p class="help">الصوت من شاشة العرض</p>`,'controls');
 }
 
 function myPanel(){
@@ -161,9 +186,10 @@ function myPanel(){
    if(mine)input+='<p>أنت الأسرع، جاوب بصوتك!</p>';
  }else if(!P7.together(k)&&me.role!=='boss')input='<p>الدور على الريّس. تابعوا شاشة العرض.</p>';
  else if(k===3)input=order(t,true);
+ else if((k===2&&q.tries[t]>=1||k===7&&q.tries[t]>=2)&&!room.sent.includes(me.id))input='<p>انتهت محاولات الفريق</p>';
  else if(room.sent.includes(me.id))input=`<p>✓ وصلت إجابتك للهوست</p>`;
  else input=`<form id="answer"><label>${P7.together(k)?'جوابك السرّي • ممنوع الكلام':'جواب الفريق'}<input id="reply" maxlength="100" autocomplete="off" value="${esc(draft)}" placeholder="اكتب هنا" required></label>
- <button class="green" ${connected?'':'disabled'}>إرسال الإجابة</button></form>`;
+ <button id="sendReply" class="green" ${connected?'':'disabled'}>إرسال الإجابة</button></form>`;
  return card(heading+input,'personal');
 }
 function render(){
@@ -177,9 +203,10 @@ function render(){
    content=`<div class="desk"><div class="stage">${scores()}${board()}${controls()}</div>
    <aside>${links()}${card(`<h3>الفريقان</h3>${lists(true)}<p class="help">★ الريّس • ضمن الستة في كل فريق</p>`,'manage')}</aside></div>`;
  }else if(display){
-   content=`${scores()}${board()}${s.phase==='lobby'?card(lists(),'audience'):''}`;
+   content=`<button id="unlock" data-do="unlock" class="gold">♫ اضغط لتفعيل صوت العرض</button>${scores()}${board()}${s.phase==='lobby'?card(lists(),'audience'):''}`;
  }else content=`${scores()}${myPanel()}${board()}`;
  paint(`${top()}<div class="roomcontent">${content}</div><div class="bottom">${end}${foot()}</div>`,'room '+(host?'host':display?'display':'player'));
+ if(role==='display'&&$('unlock'))$('unlock').hidden=unlocked;
  if(!connected)root.querySelectorAll('.roomcontent button').forEach(b=>b.disabled=true);
 }
 function tick(){
@@ -187,20 +214,23 @@ function tick(){
  const ms=P7.elapsed(room.party7State,net?.time?.()||Date.now()),sec=Math.floor(ms/1000);
  const text=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
  if(e.textContent!==text)e.textContent=text;
- const mist=$('mist');if(mist)mist.style.filter='blur('+Math.max(0,18*(1-sec/30))+'px)';
+ const q=room.party7State.currentRound,k=q.kind;
+ const memory=$('memory'),worth=$('worth'),send=$('sendReply');
+ if(memory){memory.hidden=ms>=q.duration;$('prompt').hidden=!memory.hidden}
+ const wait=me?.team?Math.ceil((Math.max(q.duration,q.cool[me.team])-ms)/1000):0;
+ if(send){send.disabled=!connected||wait>0;send.textContent=wait>0?'انتظر '+wait+' ث':'إرسال الإجابة'+(k===7?' • باقي '+(2-q.tries[me.team]):'')}
+ if(worth)worth.textContent=(memory&&!memory.hidden?'احفظ الصورة • '+Math.ceil((q.duration-ms)/1000)+' ث • ':'')+P7.points(q,ms)+' نقطة'+(k===1||k===2?' • الخطأ −5':P7.together(k)?' • الخسارة −20':k===7?' • الوضوح '+Math.min(100,Math.floor(sec/30*100))+'٪':'');
+ const mist=$('mist');if(mist)mist.style.filter='blur('+Math.max(0,24*(1-sec/30))+'px)';
 }
 setInterval(tick,250);
 function update(r,m){
  room=r;me=m;busy=false;
  const s=r.party7State;
- if(role==='host'){
-   if(s.sound.music&&loop.paused)loop.play().catch(()=>{});
-   if(!s.sound.music)loop.pause();
- }
- render();
+ if(m&&r.sent.includes(m.id))draft='';
+ render();syncAudio();
 }
 function state(ok,note=''){
- connected=ok;status=note;
+ connected=ok;status=note;if(!ok)loop.pause();
  if(room)render();
  else if(preview&&role!=='display')profile();
  else if(!ok)waiting(note);
@@ -226,6 +256,7 @@ function make(local){
  const a=$('a').value.trim()||'الأحمر',b=$('b').value.trim()||'الأخضر';
  if(a===b)return say('خلّ لكل فريق اسم مختلف');
  const r=P7.create(P7Net.code(local),$('title').value,a,b,local);
+ r.party7State.limit=Number($('limit').value);
  busy=true;
  history.replaceState(null,'','./party7.html?host='+r.code);
  P7Net.write('host-'+r.code,r,true);host(r);
@@ -235,11 +266,25 @@ async function copy(role){
  try{await navigator.clipboard.writeText(text);say('تم نسخ '+(role==='display'?'رابط العرض':'دعوة اللاعبين'))}
  catch(e){window.prompt('انسخ الرابط',text)}
 }
-function sound(action){
- const s=room.party7State;
- if(action==='wrong'&&s.sound.effects){laugh.currentTime=0;laugh.play().catch(()=>{})}
- if(action==='music'&&!s.sound.music)loop.play().catch(()=>say('تعذّر تشغيل الموسيقى، تأكد من رفع ملف الصوت'));
+let unlocked=false,lastLoss='';
+function syncAudio(){
+ if(role!=='display'||!room)return;
+ const s=room.party7State,enable=$('unlock');
+ if(enable)enable.hidden=unlocked;
+ if(!connected||s.pausedAt||!s.sound.music)loop.pause();
+ else if(loop.paused)loop.play().then(()=>{unlocked=true;if($('unlock'))$('unlock').hidden=true}).catch(()=>{if(loop.paused&&room?.party7State.sound.music&&!room.party7State.pausedAt){unlocked=false;if($('unlock'))$('unlock').hidden=false}});
+ const q=s.currentRound,loss=q?.id+'-'+q?.delta.a+'-'+q?.delta.b;
+ if(q&&lastLoss!==loss&&s.sound.effects&&Object.values(q.delta).some(n=>n<0)&&!q.winner){
+   laugh.currentTime=0;laugh.play().catch(()=>{});
+ }
+ lastLoss=loss;
+ if(!s.sound.effects)laugh.pause();
 }
+function enableAudio(){
+ if(!room.party7State.sound.music){say('الموسيقى مكتومة عند الهوست');return}
+ loop.play().then(()=>{unlocked=true;syncAudio()}).catch(()=>say('تأكد من سماح المتصفح بالصوت ورفع ملف الموسيقى'));
+}
+
 root.addEventListener('input',e=>{
  if(e.target.id==='reply')draft=e.target.value;
  if(e.target.id==='name')selection.name=e.target.value;
@@ -267,6 +312,7 @@ root.addEventListener('submit',e=>{
 root.addEventListener('click',e=>{
  const el=e.target.closest('button[data-do]');if(!el||el.disabled)return;
  const a=el.dataset.do,arg=el.dataset.arg;
+ if(a==='unlock')return enableAudio();
  if(a==='retry')return location.reload();
  if(a==='local')return make(true);
  if(a==='display')return openSeat(true);
@@ -279,15 +325,17 @@ root.addEventListener('click',e=>{
  }
  if(!connected)return say('انتظر الاتصال');
  if(role==='host'){
-   if(a==='judge'){judgeTeam=arg;render();return}
    if(['remove','free'].includes(a)&&!confirm((a==='free'?'تفك حجز الريّس عن ':'تخرج ')+P7.byId(room,arg)?.name+'؟'))return;
    if(a==='start'){
      const kind=room.party7State.phase==='intro'?P7.questionKind(room):Number(chosen);
-     if(!P7.roster(room).some(m=>m.online))return say('دخّل مشارك واحد على الأقل للتجربة');
-     if(!P7.together(kind)&&kind!==1&&!P7.roster(room).some(m=>m.online&&m.role==='boss'))return say('هذي الفقرة تحتاج ريّس متصل');
+     if(!P7.roster(room).some(m=>m.online))return say('دخّل مشارك واحد على الأقل ');
+     const activeTeams=['a','b'].map(t=>P7.roster(room,t).filter(m=>m.online)).filter(group=>group.length);
+     if(!P7.together(kind)&&kind!==1&&activeTeams.some(group=>!group.some(m=>m.role==='boss')))return say('لازم كل فريق حاضر يحجز ريّس متصل');
+     if(P7.together(kind)&&activeTeams.some(group=>group.length<2)&&!confirm('فيه فريق فيه لاعب واحد، وبيحقق الشرط تلقائيًا. تبي تبدأ؟'))return;
      if(room.party7State.phase!=='intro')net.act('draw',chosen);
    }
-   sound(a);net.act(a,arg);
+   if(a==='final'&&!confirm('إعلان الفائز وإنهاء المباراة؟'))return;
+   net.act(a,arg);
    if(a==='draw'){chosen=String(P7.questionKind(room));render()}
  }else{
    const msg={type:'act',action:a,round:whichRound};
