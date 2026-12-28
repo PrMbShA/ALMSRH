@@ -285,3 +285,10 @@ form>*+*{margin-top:11px}
 #root.display .kind-7.phase-playing p{margin:3px 0;font-size:18px}
 #root.display #memorize{font-size:19px}
 }
+.pit{margin-top:14px;padding-top:12px;border-top:2px dashed #8d512880}
+.pit-row{display:grid;grid-template-columns:108px 1fr 40px;align-items:center;gap:9px;margin-bottom:5px}
+.pit-row input[type=range]{direction:ltr;accent-color:var(--red);padding:0;box-shadow:none;border:0;height:34px;min-width:0;margin:0;cursor:pointer;background:transparent}
+.pit-row output{font:700 14px Arial;color:#6d351b;text-align:left}
+.pit-row button{padding:5px;margin:0}
+.pit-row button[aria-pressed=false]+input{opacity:.55}
+@media(max-width:390px){.pit-row{grid-template-columns:90px 1fr 36px;gap:6px}.pit-row button{font-size:11px}}

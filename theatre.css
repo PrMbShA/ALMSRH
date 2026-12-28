@@ -73,3 +73,6 @@ footer{margin-top:25px}
 .illustration{width:min(27vw,140px);height:min(27vw,140px)}
 .illustration .snack{height:72%}
 }
+#foyer-music{font:700 13px/1.65 Kufi,Arial;padding:7px 16px 9px;background:#311009e8;border:2px solid #f4c573;border-radius:32px;color:#ffe4ad;box-shadow:0 4px 0 #160a04;margin:0 8px 6px}
+#foyer-music:hover,#foyer-music[aria-pressed=true]{color:var(--ink);background:var(--gold)}
+@media(max-width:500px){#foyer-music{display:block;margin:0 auto 12px}}

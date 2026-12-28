@@ -9,9 +9,9 @@ const buzz=()=>({winner:null,serverTimestamp:null,tried:[],lockedTo:null});
 function create(code,title,a,b,local){
  const party7State={
    phase:'lobby',limit:0,over:false,currentRound:null,pausedAt:null,buzz:buzz(),teams:{a:team(clean(a)||'الأحمر'),b:team(clean(b)||'الأخضر')},
-   bossLock:{a:null,b:null},revealed:false,result:'',sound:{music:true,effects:true}
+   bossLock:{a:null,b:null},revealed:false,result:'',sound:{music:true,effects:true,crowd:true,levels:{music:55,effects:72,crowd:58}}
  };
- return {gameMode:'party7',protocol:33,id:uid(),code,title:clean(title,25)||'سهرة المسرح',local,rev:0,party7State,
+ return {gameMode:'party7',protocol:341,id:uid(),code,title:clean(title,25)||'سهرة المسرح',local,rev:0,party7State,
    members:[],answers:{},order:{a:[],b:[]},updated:Date.now()};
 }
 const player=m=>m.role==='boss'||m.role==='player';
@@ -225,7 +225,13 @@ function advance(r,now=Date.now()){
 }
 function control(r,action,arg,now=Date.now()){
  const s=r.party7State,q=s.currentRound,k=q?.kind;
- if(action==='music'||action==='effects')s.sound[action]=!s.sound[action];
+ if(['music','effects','crowd'].includes(action)){
+   s.sound[action]=!s.sound[action];
+   if(s.sound[action]&&!s.sound.levels[action])s.sound.levels[action]=60;
+ }else if(action==='level'){
+   if(!['music','effects','crowd'].includes(arg?.name)||!Number.isInteger(arg.value)||arg.value<0||arg.value>100)return 'مستوى الصوت غير صالح';
+   s.sound.levels[arg.name]=arg.value;s.sound[arg.name]=arg.value>0;
+ }
  else if(action==='remove')remove(r,arg);
  else if(action==='free'){
    const m=byId(r,arg);

@@ -9,8 +9,6 @@ const label={display:'شاشة العرض',boss:'الريّس',player:'مشار�
 const phases={lobby:'الانتظار',intro:'قبل الجولة',playing:'الجولة شغّالة',judging:'عند الهوست',results:'النتيجة'};
 const file=location.protocol==='file:',title=esc(Masrah.party7);
 let room,me,net,role='',status='',connected=false,preview,toastTimeout,selection={team:'a',role:'player',name:''},draft='',whichRound,code='',busy=false,ended=false;
-const loop=new Audio('./party7-loop.mp3'),laugh=new Audio('./laugh.mp3');
-loop.loop=true;loop.volume=.38;laugh.volume=.45;
 function say(msg){
  clearTimeout(toastTimeout);$('note').hidden=false;$('note').textContent=msg;
  toastTimeout=setTimeout(()=>$('note').hidden=true,3500);
@@ -20,7 +18,7 @@ const badge=(name,cls='')=>`<span class="tag ${cls}">${name}</span>`;
 const icon=(pos='0% 0%',type='')=>`<i class="actor ${type}" style="background-position:${pos}" aria-hidden="true"></i>`;
 const card=(content,cls='')=>`<section class="sheet ${cls}">${content}</section>`;
 const intro=()=>`<div class="logo">${icon('100% 100%')}<div><small>مسرح 30</small><h1>${title}</h1></div></div>`;
-const foot=()=>`<footer><span>✦</span> <bdi>V3.3 ALPHA</bdi> <span>✦</span></footer>`;
+const foot=()=>`<footer><span>✦</span> <bdi>V3.4.1 ALPHA</bdi> <span>✦</span></footer>`;
 const back=()=>`<a class="back" href="./index.html">→ &nbsp; اختيار اللعبة</a>`;
 const homeBtn=()=>`<a href="./party7.html" class="btn pale">الرجوع للغرف</a>`;
 function paint(html,cls=''){
@@ -115,12 +113,12 @@ function warmPictures(){
  for(const id of atlases){
    const img=new Image();
    img.onerror=()=>say('تعذّر تحميل '+id+'.webp، تأكد من رفع ملفات الصور');
-   img.src='./'+id+'.webp?v=330';
+   img.src='./'+id+'.webp?v=341';
  }
 }
 function photo(k,n){
  const x=n%5,y=Math.floor((n%15)/5),name=atlases[(k===7?2:0)+Math.floor(n/15)];
- return '<div class="frame33"><i style="background-image:url(./'+name+'.webp?v=330);background-position:'+x*25+'% '+y*50+'%"></i></div>';
+ return '<div class="frame33"><i style="background-image:url(./'+name+'.webp?v=341);background-position:'+x*25+'% '+y*50+'%"></i></div>';
 }
 function puzzle(glyphs){
  return glyphs.map(g=>MasrahSymbols[g]?'<img alt="" src="'+MasrahSymbols[g]+'">':'<b>'+esc(g)+'</b>').join('');
@@ -209,7 +207,7 @@ function controls(){
    }
    ui+=`<div class="line">${!s.hold?button('pause',s.pausedAt?'استئناف':'إيقاف مؤقت','gold'):''}${s.phase!=='results'?button('skip','تجاوز','pale','',!!s.pausedAt&&!s.hold):''}</div>${button('final','إنهاء المباراة وإعلان الفائز','pale wide')}`;
  }
- return card(`<h3>تحكم الهوست</h3>${ui}<div class="line sounds">${button('music','الموسيقى '+(s.sound.music?'✓':'×'),'mini '+(s.sound.music?'green':'pale'))}${button('effects','المؤثرات '+(s.sound.effects?'✓':'×'),'mini '+(s.sound.effects?'green':'pale'))}</div><p class="help">الصوت من شاشة العرض</p>`,'controls');
+ return card(`<h3>تحكم الهوست</h3>${ui}${mixer(s.sound)}`,'controls');
 }
 
 function myPanel(){
@@ -285,13 +283,13 @@ function update(r,m){
  render();syncAudio();
 }
 function state(ok,note=''){
- connected=ok;status=note;if(!ok)loop.pause();
+ connected=ok;status=note;if(!ok)speaker?.suspend();
  if(room)render();
  else if(preview&&role!=='display')profile();
  else if(!ok)waiting(note);
 }
 function finish(message){
- ended=true;loop.pause();
+ ended=true;speaker?.close();
  paint(`${intro()}${card(`<h2>${esc(message)}</h2><div class="line">${homeBtn()}<a class="btn red" href="./index.html">اختيار اللعبة</a></div>`)}`,'compact');
 }
 function fail(message){
@@ -321,24 +319,45 @@ async function copy(role){
  try{await navigator.clipboard.writeText(text);say('تم نسخ '+(role==='display'?'رابط العرض':'دعوة اللاعبين'))}
  catch(e){window.prompt('انسخ الرابط',text)}
 }
-let unlocked=false,lastLoss='';
-function syncAudio(){
- if(role!=='display'||!room)return;
- const s=room.party7State,enable=$('unlock');
- if(enable)enable.hidden=unlocked;
- if(!connected||s.pausedAt||!s.sound.music)loop.pause();
- else if(loop.paused)loop.play().then(()=>{unlocked=true;if($('unlock'))$('unlock').hidden=true}).catch(()=>{if(loop.paused&&room?.party7State.sound.music&&!room.party7State.pausedAt){unlocked=false;if($('unlock'))$('unlock').hidden=false}});
- const q=s.currentRound,loss=q?.id+'-'+(q?.lastMiss?.at||0)+'-'+q?.delta.a+'-'+q?.delta.b;
- if(q&&lastLoss!==loss&&s.sound.effects&&(q.lastMiss||Object.values(q.delta).some(n=>n<0))&&!q.winner){
-   laugh.currentTime=0;laugh.play().catch(()=>{});
- }
- lastLoss=loss;
- if(!s.sound.effects)laugh.pause();
+const stripNames={music:'الموسيقى',effects:'المؤثرات',crowd:'الجمهور'};
+function mixer(sound){
+ const rows=Object.keys(stripNames).map(name=>{
+   const on=sound[name],v=sound.levels[name];
+   return `<div class="pit-row">
+     <button type="button" aria-label="${on?'كتم':'تشغيل'} ${stripNames[name]}" aria-pressed="${on}" class="mini ${on?'green':'pale'}" data-do="${name}">${stripNames[name]} ${on?'✓':'×'}</button>
+     <input type="range" min="0" max="100" step="1" dir="ltr" aria-label="مستوى ${stripNames[name]}" data-fader="${name}" id="mix-${name}" value="${v}">
+     <output id="level-${name}" dir="ltr">${v}%</output></div>`;
+ }).join('');
+ return `<section class="pit"><h3>صوت المسرح</h3>${rows}<p class="help">الصوت يطلع من شاشة العرض. اضغط اسم القناة لكتمها.</p></section>`;
+}
+let speaker=null,unlocked=false,tried=false;
+function markAudio(ready){
+ unlocked=ready;
+ if($('unlock'))$('unlock').hidden=ready;
 }
 function enableAudio(){
- if(!room.party7State.sound.music){say('الموسيقى مكتومة عند الهوست');return}
- loop.play().then(()=>{unlocked=true;syncAudio()}).catch(()=>say('تأكد من سماح المتصفح بالصوت ورفع ملف الموسيقى'));
+ if(role!=='display'||!room||ended)return;
+ if(!speaker)speaker=MasrahScore.create(msg=>{markAudio(false);say(msg)},markAudio);
+ tried=true;
+ speaker.enable(room.party7State,net?.time).then(ready=>{if(!ended)markAudio(ready)});
 }
+function syncAudio(){
+ if(role!=='display'||!room||ended)return;
+ if(!tried){
+   if(navigator.userActivation?.hasBeenActive||navigator.getAutoplayPolicy?.('audiocontext')==='allowed')enableAudio();
+   return;
+ }
+ speaker.sync(room.party7State,net?.time);
+
+}
+root.addEventListener('input',e=>{
+ const name=e.target.dataset.fader;
+ if(name)$('level-'+name).textContent=e.target.value+'%';
+});
+root.addEventListener('change',e=>{
+ const name=e.target.dataset.fader;
+ if(name&&role==='host'&&connected)net.act('level',{name,value:e.target.valueAsNumber});
+});
 
 root.addEventListener('input',e=>{
  if(e.target.id==='reply')draft=e.target.value;
@@ -386,9 +405,9 @@ root.addEventListener('click',e=>{
    net.send(msg);
  }
 });
-window.addEventListener('pagehide',()=>{if(!ended)net?.close()});
+window.addEventListener('pagehide',()=>{speaker?.close();if(!ended)net?.close()});
 window.addEventListener('pageshow',e=>{if(e.persisted&&!ended)location.reload()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)net?.wake?.()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){net?.wake?.();if(role==='display'&&connected)syncAudio()}});
 const owner=url.searchParams.get('host'),roomCode=url.searchParams.get('room');
 if(file)home();
 else if(owner&&/^\d{6}$/.test(owner)){
