@@ -1,0 +1,75 @@
+@font-face{font-family:Kufi;src:url('./NotoKufiArabic-Bold.ttf') format('truetype');font-weight:100 1000;font-display:swap}
+*{box-sizing:border-box}
+html{min-height:100%;background:#220c07}
+.p7{--ink:#28140d;--cream:#fff1c9;--paper:#ffe6b1;--red:#b9241c;--green:#136255;--gold:#ffc150;font:700 16px/1.85 Kufi,Tahoma,Arial,sans-serif;isolation:isolate;min-height:100vh;min-height:100svh;overflow-wrap:anywhere}
+.p7:before,.p7:after{content:"";position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:-2}
+.p7:before{background:linear-gradient(#300d0817,#170a0552),url('./stage-background.webp') center/100% 100% no-repeat,#260e09}
+.p7:after{z-index:-1;background:radial-gradient(ellipse at 50% 20%,#ffaa352b,transparent 58%),repeating-linear-gradient(0deg,transparent 0 2px,#310f0614 3px);animation:light 6s ease-in-out infinite alternate}
+h1,h2,h3,p{margin:0}
+a{text-decoration:none;color:inherit}
+button,input,select{font:inherit;line-height:1.65}
+a,button,input,select{-webkit-tap-highlight-color:transparent}
+a,button{touch-action:manipulation;cursor:pointer}
+:focus-visible{outline:4px solid #ffbb27;outline-offset:5px}
+.hub{display:grid;place-items:center}
+.foyer{width:min(850px,80vw);padding:4.5vh 0 12px}
+.brand{line-height:1.38;margin:0 auto 2.6vh}
+.crown{font:900 23px/1 Georgia;color:var(--gold);text-shadow:1px 2px 0 #441405}
+.brand h1{font-size:clamp(50px,8.4vh,100px);line-height:1.45;letter-spacing:-.065em;text-shadow:0 5px 0 #8d2317,0 8px 0 #210900,0 0 24px #f684304f}
+.brand b,.copy b{font-family:Georgia,serif;font-size:1.22em;letter-spacing:-.06em;vertical-align:.025em;color:var(--gold)}
+.subline{display:flex;align-items:center;justify-content:center;gap:16px;color:#ffdf9b;font-size:clamp(15px,2.2vh,20px)}
+.subline:before,.subline:after{content:"";width:76px;height:2px;background:currentColor;box-shadow:0 4px 0 #ffcb7761}
+.posters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(22px,4.5vw,64px);align-items:stretch;margin:0 auto;max-width:min(100%,96vh)}
+.poster{--accent:var(--red);display:flex;position:relative;flex-direction:column;align-items:stretch;gap:1.1vh;background:radial-gradient(ellipse,#fff1c9 44%,#f4cb8b);padding:clamp(18px,2.5vh,28px);border:4px solid var(--ink);box-shadow:0 0 0 2px #f8c677,0 10px 0 #230b05,0 24px 22px #0d030777;border-radius:22px;color:var(--ink);transform:rotate(1.3deg);transition:transform .23s ease}
+.poster:before{content:"";position:absolute;top:6px;right:6px;bottom:6px;left:6px;border:2px solid var(--accent);border-radius:13px;pointer-events:none}
+.poster.challenge{--accent:var(--green);transform:rotate(-1.3deg)}
+.poster:hover,.poster:focus-visible{transform:translateY(-7px) rotate(0)}
+.bill{display:flex;justify-content:space-between;align-items:center;font-size:clamp(12px,1.65vh,15px);color:var(--accent);height:28px}
+.new{background:var(--red);color:var(--cream);padding:1px 13px;border:2px solid var(--ink);border-radius:6px;transform:rotate(-6deg)}
+.illustration{height:clamp(134px,23vh,285px);position:relative;display:flex;align-items:center;justify-content:center;isolation:isolate}
+.illustration:before{content:"";position:absolute;width:100%;height:94%;background:repeating-conic-gradient(#fff7c61e 0 11deg,#fff6bb59 12deg 23deg),var(--accent);border:3px solid var(--ink);border-radius:50%;box-shadow:inset 0 0 0 5px var(--paper);z-index:-1}
+.actor{display:block;aspect-ratio:1;width:100%;max-width:100%;background:url('./mascot.webp') var(--x,0%) var(--y,0%)/300% 200% no-repeat;animation:breathe 2.6s ease-in-out infinite;transform-origin:50% 90%}
+.actor.snack{background-image:url('./characters.webp');background-size:300% 300%}
+.illustration .actor{height:110%;width:auto;max-width:none;filter:drop-shadow(1px 4px 0 #41190954)}
+.illustration .snack{height:auto;width:53%;max-height:100%;position:absolute;right:2%;background-size:300% 300%}
+.illustration .tomato{--x:50%;--y:50%;right:auto;left:2%;--flip:-1;animation-delay:-1.4s}
+.copy{margin:auto 0 3px}
+.copy h2{color:var(--accent);font-size:clamp(23px,min(4.5vh,3.2vw),46px);line-height:1.65;letter-spacing:-.055em}
+.copy b{color:inherit}
+.copy p{font-size:clamp(12px,min(1.8vh,1.3vw),16px);line-height:1.85}
+.cta{font-size:clamp(15px,2.25vh,21px);padding:.34em 13px .44em;background:var(--accent);border-radius:10px;border:3px solid var(--ink);color:#fff0ca;box-shadow:0 4px 0 var(--ink);margin:0 0 5px;display:flex;justify-content:center;align-items:center;gap:16px}
+.cta span{font:900 1.45em/1 Arial}
+footer{font:900 12px/1.6 Arial;letter-spacing:.15em;margin:4vh auto 0;text-shadow:1px 2px 3px #160400}
+footer span{margin:0 6px;color:var(--gold)}
+@keyframes breathe{0%,100%{transform:scaleX(var(--flip,1)) scaleY(.975)}50%{transform:scaleX(var(--flip,1)) scaleY(1.02)}}
+@keyframes light{from{opacity:.62}to{opacity:1}}
+@media(max-width:740px){
+.p7:before{background-size:100% 100%,145% 100%}
+.foyer{width:min(90%,460px);padding:6vh 0 3vh}
+.posters{grid-template-columns:1fr;gap:23px;max-width:100%}
+.poster,.poster.challenge{display:grid;grid-template-columns:36% 1fr;gap:5px 10px;align-items:center;padding:18px;transform:rotate(.65deg)}
+.poster.challenge{transform:rotate(-.65deg)}
+.bill{grid-column:1/-1;height:24px;font-size:12px}
+.illustration{height:auto;aspect-ratio:1/1;grid-row:2/4}
+.illustration:before{height:95%}
+.illustration .hostart{height:105%;width:105%}
+.illustration .snack{width:72%;max-height:none;right:-6%;bottom:26%}
+.illustration .tomato{left:-5%;right:auto;bottom:-1%}
+.copy h2{font-size:clamp(19px,5.5vw,26px)}
+.copy p{font-size:12px;line-height:1.65}
+.cta{padding:4px 5px;gap:6px;font-size:14px}
+.brand{margin-bottom:24px}
+.brand h1{font-size:51px}
+footer{margin-top:25px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+/* أحجام صريحة لتعمل رسوم المسرح على شاشات المتصفحات الأقدم أيضًا. */
+@media(min-width:741px){
+.illustration .hostart{width:clamp(145px,25.3vh,310px);height:clamp(145px,25.3vh,310px)}
+.illustration .snack{width:clamp(120px,min(19.2vh,17vw),245px);height:clamp(120px,min(19.2vh,17vw),245px);right:3%}
+.illustration .tomato{left:3%;right:auto}
+}
+@media(max-width:740px){
+.illustration{width:min(27vw,140px);height:min(27vw,140px)}
+.illustration .snack{height:72%}
+}

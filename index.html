@@ -2,19 +2,42 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>مسرح 30 • V2.3.4</title>
-<style>html,body{min-height:100%;background:#24120e;color:#ffe9cb;font-family:Tahoma,Arial,sans-serif}#boot{margin:12vh auto;padding:24px;text-align:center;max-width:480px}</style>
-<link rel="stylesheet" href="./style.css?v=234p" onerror="window.addEventListener('DOMContentLoaded',()=>{const e=document.getElementById('boot-note');if(e)e.textContent='ملف style.css غير موجود. ارفع كل الملفات الموجودة في الحزمة.'})">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#300e09">
+<title>مسرح 30 • اختر لعبتك</title>
+<link rel="icon" href="data:,">
+<style>html,body{margin:0;background:#260e09;color:#ffedc2;text-align:center}a{color:inherit}</style>
 <script>
-window.addEventListener('error',function(e){
- const boot=document.getElementById('boot');
- if(boot)document.getElementById('boot-note').textContent='لم يبدأ تحميل اللعبة. تأكد من رفع جميع الملفات. '+(e.message||'تعذر تحميل ملف من ملفات اللعبة.');
-});
+const query=new URLSearchParams(location.search);
+if(query.has('room')){
+ const gameMode=query.get('gameMode')==='party7'?'party7':'top30';
+ try{sessionStorage.setItem('masrah.room',JSON.stringify({gameMode}))}catch(e){}
+ location.replace(gameMode+'.html'+location.search+location.hash);
+}
 </script>
-<script src="./game.js?v=234p" defer onerror="document.getElementById('boot-note').textContent='تعذر تحميل game.js. تأكد أنه موجود بجانب index.html.'"></script>
+<link rel="preload" href="./NotoKufiArabic-Bold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="./theatre.css?v=300">
+<script src="./shows.js?v=300" defer></script>
 </head>
-<body>
-<main id="app"><section class="panel" id="boot"><h1>مسرح 30</h1><p id="boot-note">V2.3.4 • جارٍ تحميل اللعبة…</p><noscript>فعّل JavaScript لتشغيل اللعبة.</noscript><button onclick="location.reload()">إعادة التحميل</button></section></main>
+<body class="p7 hub">
+<main class="foyer">
+<header class="brand"><div class="crown" aria-hidden="true">✦ &nbsp; ★ &nbsp; ✦</div>
+<h1>مسرح <b>30</b></h1><div class="subline"><span>اختر لعبتك</span></div></header>
+<div class="posters">
+<a href="./top30.html" data-mode="top30" class="poster classic">
+<div class="bill"><span>العرض الأول</span><span>★ ★ ★</span></div>
+<div class="illustration"><i class="actor hostart" style="--x:50%" aria-hidden="true"></i></div>
+<div class="copy"><h2>توب <b>30</b></h2><p>خمّن الإجابات الثلاثين وتحدّ أصحابك</p></div>
+<span class="cta">العب توب 30 <span>←</span></span>
+</a>
+<a href="./party7.html" data-mode="party7" class="poster challenge">
+<div class="bill"><span>العرض الثاني</span><span class="new">جديد</span></div>
+<div class="illustration"><i class="actor snack pop" aria-hidden="true"></i><i class="actor snack tomato" aria-hidden="true"></i></div>
+<div class="copy"><h2 data-party-name>تحدي المسرح</h2><p>فريقان وجرس واحد. مين يسبق الثاني؟</p></div>
+<span class="cta">جرّب التحدي <span>←</span></span>
+</a>
+</div>
+<footer><span>✦</span> <bdi>V3.0 ALPHA</bdi> <span>✦</span></footer>
+</main>
 </body>
 </html>
