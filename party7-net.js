@@ -1,7 +1,7 @@
 /* غرف توب 30 تبقى على معرّفاتها القديمة. لا تُرسل رسائل بين اللعبتين. */
 (function(){
 'use strict';
-const prefix='masrah30-p7-v31-',BEAT=3500,DROP=12000;
+const prefix='masrah30-p7-v32-',BEAT=3500,DROP=12000;
 const read=(name,tab=false)=>{try{return JSON.parse((tab?sessionStorage:localStorage).getItem(prefix+name))}catch(e){return null}};
 const write=(name,v,tab=false)=>{try{const store=tab?sessionStorage:localStorage;if(v===null)store.removeItem(prefix+name);else store.setItem(prefix+name,JSON.stringify(v));return true}catch(e){return false}};
 const code=local=>String((local?0:100000)+crypto.getRandomValues(new Uint32Array(1))[0]%(local?100000:900000)).padStart(6,'0');
@@ -36,7 +36,7 @@ function openHost(r,events){
  function snapshot(c,full=true,echo){
    const packet={type:'state',me:c.person?.id||null,rev:r.rev,at:Date.now(),echo};
    if(full){
-     if(c.person)packet.room=P7.view(r);
+     if(c.person)packet.room=P7.view(r,c.person.role);
      else packet.preview={title:r.title,teams:r.party7State.teams,counts:['a','b'].map(t=>P7.roster(r,t).length),boss:['a','b'].map(t=>!!r.party7State.bossLock[t])};
    }
    safe(c,packet);
@@ -142,8 +142,9 @@ function openHost(r,events){
  function start(){
    if(!alive)return;
    beat=setInterval(()=>{
+     if(online&&alive&&P7.advance(r))publish();
      for(const c of [...channels.values()])if(Date.now()-c.last>=DROP)drop(c);
-   },1000);
+   },150);
    if(r.local){
      try{listenLocal();net(true);publish()}catch(e){events.fail(e.message)}
    }else listenRemote();
@@ -172,11 +173,11 @@ function openHost(r,events){
 }
 function restore(code){
  const r=read('host-'+code,true);
- if(!r||r.gameMode!=='party7'||r.protocol!==3||r.code!==code)return null;
+ if(!r||r.gameMode!=='party7'||r.protocol!==32||r.code!==code)return null;
  r.members=r.members.filter(P7.player);
  for(const m of r.members)m.online=false;
  const s=r.party7State;
- if(['playing','judging'].includes(s.phase)&&!s.pausedAt)s.pausedAt=Date.now();
+ if(s.currentRound&&!s.over&&!s.pausedAt)s.pausedAt=Date.now();
  P7.touch(r);return r;
 }
 function client(code,display,events){

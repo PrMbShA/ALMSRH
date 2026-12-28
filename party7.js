@@ -8,7 +8,7 @@ const digits=s=>s.replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)&15)).replace
 const label={display:'شاشة العرض',boss:'الريّس',player:'مشارك',host:'الهوست'};
 const phases={lobby:'الانتظار',intro:'قبل الجولة',playing:'الجولة شغّالة',judging:'عند الهوست',results:'النتيجة'};
 const file=location.protocol==='file:',title=esc(Masrah.party7);
-let room,me,net,role='',status='',connected=false,preview,toastTimeout,selection={team:'a',role:'player',name:''},draft='',whichRound,chosen='1',code='',busy=false,ended=false;
+let room,me,net,role='',status='',connected=false,preview,toastTimeout,selection={team:'a',role:'player',name:''},draft='',whichRound,code='',busy=false,ended=false;
 const loop=new Audio('./party7-loop.mp3'),laugh=new Audio('./laugh.mp3');
 loop.loop=true;loop.volume=.38;laugh.volume=.45;
 function say(msg){
@@ -20,7 +20,7 @@ const badge=(name,cls='')=>`<span class="tag ${cls}">${name}</span>`;
 const icon=(pos='0% 0%',type='')=>`<i class="actor ${type}" style="background-position:${pos}" aria-hidden="true"></i>`;
 const card=(content,cls='')=>`<section class="sheet ${cls}">${content}</section>`;
 const intro=()=>`<div class="logo">${icon('100% 100%')}<div><small>مسرح 30</small><h1>${title}</h1></div></div>`;
-const foot=()=>`<footer><span>✦</span> <bdi>V3.1 ALPHA</bdi> <span>✦</span></footer>`;
+const foot=()=>`<footer><span>✦</span> <bdi>V3.2 ALPHA</bdi> <span>✦</span></footer>`;
 const back=()=>`<a class="back" href="./index.html">→ &nbsp; اختيار اللعبة</a>`;
 const homeBtn=()=>`<a href="./party7.html" class="btn pale">الرجوع للغرف</a>`;
 function paint(html,cls=''){
@@ -81,7 +81,7 @@ function connectionInfo(){
 function top(){
  const online=P7.roster(room).filter(p=>p.online).length,displays=room.members.filter(m=>m.role==='display'&&m.online).length;
  return `<header class="bar"><div class="where">${icon('50% 0%')}<div><small>${title} &nbsp; / &nbsp; ${label[me?.role||role]}</small><h2>${esc(room.title)}</h2></div></div>
- <div class="presence">${badge(room.local?'تجربة محلية':'غرفة مباشرة') }${badge(online+' مشارك • '+displays+' عرض','on')} <bdi class="pin">${code}</bdi></div></header>${connectionInfo()}`;
+ ${role==='display'?'<button id="unlock" data-do="unlock" class="gold">♫ تفعيل الصوت</button>':''}<div class="presence">${badge(room.local?'تجربة محلية':'غرفة مباشرة') }${badge(online+' مشارك • '+displays+' عرض','on')} <bdi class="pin">${code}</bdi></div></header>${connectionInfo()}`;
 }
 function scores(){
  return `<div class="scores">${['a','b'].map(t=>{
@@ -110,33 +110,82 @@ function order(t,canMove){
 function art(icons){
  return icons.map(i=>icon((i%3)*50+'% '+Math.floor(i/3)*50+'%','snack')).join('');
 }
+// رموز مصوّرة تعمل حتى على شاشات التلفزيون التي تفتقد خط الإيموجي.
+const pictures=[
+ '<path fill="#fff3d2" d="M24 15h52Q76 39 55 50Q76 61 76 85H24Q24 61 45 50Q24 39 24 15Z"/><path fill="#f7ac29" stroke="none" d="M31 30h38L50 46ZM30 81l20-18 20 18Z"/><path d="M50 50v11" stroke="#f7ac29"/><path d="M18 12h64M18 88h64" stroke-width="10"/>',
+ '<path d="M17 82 39 60" stroke-width="12"/><path fill="#bfe7eb" d="m30 57 44-44 15-3-3 16-43 44Z"/><path d="m38 61 37-37" stroke-width="2"/><path d="m22 52 26 26" stroke="#ac331e" stroke-width="9"/><circle fill="#ffb62e" cx="16" cy="84" r="6"/>',
+ '<path fill="#fbb632" fill-rule="evenodd" d="M53 39A23 23 0 1 0 61 48L74 61l-8 8 7 7 8-8 4 4 9-9ZM29 23a8 8 0 1 0 1 0Z"/>',
+ '<path d="M18 89V12h58v77Z" fill="#ffe59c"/><path d="M19 89V12L60 23v70Z" fill="#ad4831"/><circle cx="50" cy="57" r="4" fill="#ffd357"/><path d="M7 89h84"/>',
+ '<path fill="#f3b733" d="M70 34 91 42 70 49Z"/><path d="M50 73v11m12-12v12"/><path fill="#46998b" d="M13 37 35 51Q40 18 61 23Q83 26 74 57Q68 85 35 71L12 76 23 56Z"/><circle cx="62" cy="37" r="4" fill="#23120e"/><path fill="#fff1c7" d="M57 55q-12 21-29-1Z"/>',
+ '<path fill="#fff7dc" d="M29 86Q19 78 10 51Q11 40 21 48L30 60 20 24Q22 16 30 21L41 48 37 14Q42 6 48 14L53 45 56 12Q64 7 67 17L65 46 74 25Q82 20 85 30L77 68Q76 81 65 87Z"/><path d="M34 69q7-12 20-10M30 86h36"/>',
+ '<path fill="#a1512a" d="m41 90 5-47h10l5 47Z"/><path fill="#528653" d="M24 62Q0 58 20 31Q20 10 42 16Q59 0 72 24Q96 30 82 46Q88 70 56 60Q36 70 24 62Z"/><path d="m32 42 19 14 14-14M51 56v34"/>',
+ '<path d="M50 87 14 51Q-3 24 24 15Q38 9 50 28Q65 7 82 17Q103 31 85 53Z" fill="#d6392c"/><path stroke="#ffe7b5" d="M20 36q1-10 11-10"/>',
+ '<path fill="#ffcf44" d="m8 75 10-25h31l5 25Zm42 0 6-25h28l9 25ZM31 49l6-23h28l8 23Z"/><path d="m16 12 2 13m-8-5 16-4m54-5 3 17m-11-7 19-5" stroke="#b06a13"/>',
+ '<circle cx="50" cy="50" r="37" fill="#fff4d4" stroke="#c12920" stroke-width="10"/><path d="M24 24 76 76" stroke="#c12920" stroke-width="10"/>',
+ '<path fill="#fff1c8" d="M39 85Q20 64 15 29L23 28 37 51 28 17 38 15 51 42 50 16 60 15 67 46 78 34Q91 32 79 56L64 84Z"/><path d="M25 74 8 41M77 10l-5 12m12 8 10-3M12 9l5 10"/>',
+ '<path fill="#fff9da" d="M6 50Q50-9 94 50Q50 109 6 50Z"/><circle cx="50" cy="50" r="22" fill="#4f9a85"/><circle cx="50" cy="50" r="10" fill="#21130a"/><circle cx="58" cy="43" r="5" stroke="none" fill="white"/>',
+ '<path fill="#387a76" d="m12 49 56-35 19 30-63 22Z"/><path d="m67 13 20 31M9 50l13 19M49 59 31 90m18-31 22 31M49 59v31" stroke-width="7"/>',
+ '<path fill="#ffd251" d="M9 32h82v36H9Z"/><path d="M19 33v13m10-13v7m10-7v13m10-13v7m10-7v13m10-13v7m10-7v13" stroke-width="3"/>',
+ '<path d="M28 18 77 50 28 82" stroke-width="13"/>',
+ '<text x="50" y="70" text-anchor="middle" fill="#aa2519" stroke="none" font-family="Georgia,serif" font-size="64" font-weight="bold">10</text>'
+];
+function puzzle(symbols){
+ return symbols.map(i=>`<svg viewBox="0 0 100 100" fill="none" stroke="#28140d" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${pictures[i]}</svg>`).join('');
+}
+
+const rules=['','أسرع ضغطة تفتح الجرس. جاوب بصوتك، وإذا أخطأت تنتقل الفرصة للخصم.','احفظوا المشهد. بعد اختفائه، يرسل كل ريّس إجابة واحدة.','كل ريّس يرتّب بالسهمين. أول ترتيب صحيح يفوز فورًا.','ممنوع الكلام. لازم كل أعضاء فريقك يكتبون نفس الجواب.','ممنوع الكلام. لازم كل واحد في فريقك يكتب جوابًا مختلفًا.','استنتجوا المعنى من الرموز. بعد كل خطأ انتظروا ثانيتين للمحاولة من جديد.','تتضح الصورة خلال 30 ثانية. لكل ريّس محاولتان، والأسرع يكسب أكثر.'];
+const prizes=['','صح +10  •  خطأ −5','15 إلى 25 نقطة  •  خطأ −5','25 ثم 20 ثم 15 نقطة','تطابق +40  •  اختلاف −20','اختلاف +40  •  تكرار −20','15 إلى 25 نقطة حسب الصعوبة','25 ثم 20 ثم 15 نقطة'];
+function countdown(s){
+ return `<div class="countdown"><span>${s.phase==='intro'?'تبدأ الفقرة خلال':'الفقرة التالية خلال'} <b id="remain"></b> ث</span><div class="track"><i id="fill"></i></div></div>`;
+}
+function teamReport(s,q){
+ return `<div class="report">${['a','b'].map(t=>{
+   const n=q.delta[t];
+   return `<div class="team-${t}">${esc(s.teams[t].name)} <bdi>${n>0?'+':''}${n}</bdi></div>`;
+ }).join('')}</div>`;
+}
 function board(){
  const s=room.party7State,q=s.currentRound,k=q?.kind,b=s.buzz,c=room.card;
+ const screen=role==='display',host=role==='host';
  if(!q)return card(`<div class="standby">${icon('100% 100%')}<div><small>الغرفة مفتوحة</small><h2>بانتظار إشارة الهوست</h2><p>ادخل «${title}» من جوالك واكتب الرمز</p><div class="code">${code}</div></div></div>`,'board');
  const sent=room.sent||Object.keys(room.answers);
  let main='';
- if(s.pausedAt)main='<p>الهوست وقّف الجولة مؤقتًا</p>';
+ if(s.pausedAt)main=`<h3>${esc(s.hold||'الهوست وقّف الجولة مؤقتًا')}</h3>`;
  else if(s.phase==='intro'){
-   const rules=['','الأسرع يجاوب بصوته. صح +10 وخطأ −5 والجرس ينتقل للخصم.','احفظوا الصورة. بعد ما تختفي، كل ريّس يرسل مرة واحدة. الخطأ −5.','كل ريّس يرتب بالسهمين. أول ترتيب صحيح يفوز دون خصم.','ممنوع الكلام. اكتبوا نفس الإجابة، كل شخص مرة واحدة.','ممنوع الكلام. اكتبوا إجابات مختلفة كليًا داخل فريقكم.','كل ريّس يخمّن المعنى. بعد الخطأ انتظر ثانيتين وحاول مجددًا.','الصورة تتضح خلال 30 ثانية. لكل ريّس محاولتان.'];
-   main='<p>'+rules[k]+'</p><p class="help">استعدوا… الهوست بيبدأ الجولة</p>';
- }
- else if(s.phase==='results'){
+   main=`<div class="cue">${icon(k%2?'50% 0%':'100% 100%')}<div><p>${rules[k]}</p>${badge(prizes[k])}</div></div>${countdown(s)}`;
+ }else if(s.phase==='results'){
    const a=s.teams.a,b=s.teams.b;
-   if(s.over)main=`<h2>${a.score===b.score?'تعادل الفريقين':'بطل المسرح ★ '+esc((a.score>b.score?a:b).name)}</h2>`;
-   main+=`<h3>${esc(s.result)}</h3>${c.key?'<p>الإجابة • '+esc(c.key.split('|').join('، '))+'</p>':''}`;
-   if(me&&q.winner&&P7.active(room,me.id))main+=me.team===q.winner?'<h2>فزتوا!</h2>':'<div class="splat">'+art([8,8,8])+'</div><p>هاردلك!</p>';
+   if(s.over)main=`<div class="champ">${icon('100% 100%')}<h2>${a.score===b.score?'تعادل الفريقين':'بطل المسرح ★ '+esc((a.score>b.score?a:b).name)}</h2></div>`;
+   main+=`<h3>${esc(s.result)}</h3>${c.key?'<p>الإجابة • '+esc(c.key.split('|').join('، '))+'</p>':''}${teamReport(s,q)}`;
+   if(me?.team&&P7.active(room,me.id)){
+     if(q.delta[me.team]>0)main+='<h2>فزتوا!</h2>';
+     else if(q.winner||q.delta[me.team]<0)main+='<div class="splat">'+art([8,8,8])+'</div><p>هاردلك!</p>';
+   }
+   if(!s.over)main+=countdown(s);
  }else{
-   if(!me&&k===2)main=`<div id="memory" class="stripart">${art(c.art)}</div>`;
-   if(!me&&k===6)main=`<div class="rebus" dir="ltr">${c.art}</div>`;
-   if(!me&&k===7)main=`<div class="pict" id="mist" style="filter:blur(24px)">${art(c.art)}</div>`;
-   main+=`<p class="question" id="prompt">${P7.together(k)?'ممنوع الكلام • ':''}${me&&[2,6,7].includes(k)?'تابع شاشة العرض':esc(c.prompt)}</p>`;
-   if(k===1)main+=b.winner?`<h2>جرس ${esc(b.winner.name)}</h2><p>فريق ${esc(s.teams[b.winner.team].name)}</p>`:b.lockedTo?`<h3>فرصة السرقة لفريق ${esc(s.teams[b.lockedTo].name)}</h3>`:'';
-   if(k===3&&(!me||me.role!=='boss'))main+=`<div class="lists">${order('a',false)}${order('b',false)}</div>`;
-   if(P7.together(k))main+=`<p>وصلت ${sent.length} من ${P7.respondents(room).length} إجابات</p>`;
+   // شاشة العرض لها سجل اتصال مثل اللاعبين. تحديد الدور هو الذي يختار محتوى الشاشة.
+   if(screen&&k===2)main=`<div id="memory" class="stripart">${art(c.art)}</div>`;
+   if(screen&&k===6)main=`<div class="rebus" dir="ltr">${puzzle(c.art)}</div>`;
+   if(screen&&k===7)main=`<div class="pict" id="mist" style="filter:blur(36px)">${art(c.art)}</div>`;
+   if(k===2&&!host)main+='<h3 id="memorize">احفظوا المشهد</h3>';
+   main+=`<p class="question" id="prompt">${P7.together(k)?'ممنوع الكلام • ':''}${esc(c.prompt)}</p>`;
+   if(me?.team&&P7.visual(k))main+='<p class="help">شوفوا شاشة العرض</p>';
+   if(host&&c.key)main+=`<div class="key"><small>الجواب الصحيح • خاص بالهوست</small><h3>${esc(c.key.split('|').join('، '))}</h3></div>`;
+   if(k===1)main+=b.winner?`<div class="callout"><small>صاحب الجرس</small><h2>${esc(b.winner.name)}</h2><p>فريق ${esc(s.teams[b.winner.team].name)}</p></div>`:b.lockedTo?`<h3>فرصة السرقة لفريق ${esc(s.teams[b.lockedTo].name)}</h3>`:'';
+   if(k===3&&(screen||host||me?.role!=='boss'))main+=`<div class="lists race">${order('a',false)}${order('b',false)}</div>`;
+   if(P7.together(k)&&!s.revealed){
+     main+=`<p>وصلت ${sent.length} من ${P7.respondents(room).length} إجابات</p><div class="progressTeams">${['a','b'].map(t=>{
+       const ids=q.players.filter(id=>P7.byId(room,id)?.team===t);
+       return `<div>${esc(s.teams[t].name)}<div>${ids.map(id=>sent.includes(id)?'●':'○').join(' ')}</div></div>`;
+     }).join('')}</div>`;
+   }
+   if(P7.visual(k)&&!host&&sent.length)main+='<p>إجابة عند الهوست للتحكيم</p>';
+   if(q.lastMiss&&me?.team===q.lastMiss.team&&!sent.includes(me.id))main+='<p class="miss">ما ضبطت هالمرة!</p>';
    main+='<p class="help" id="worth"></p>';
+   if(k===3||k===7)main+='<div class="track"><i id="speed"></i></div>';
  }
- return card(`<div class="strip"><span>سؤال ${q.number}${s.limit?' / '+s.limit:''}</span>${badge(s.over?'نهاية المباراة':s.pausedAt?'متوقفة':phases[s.phase])}<bdi id="clock">00:00</bdi></div>
- <h2>${P7.kinds[k]}</h2>${main}${s.revealed?lists(false,true):''}`,'board');
+ return card(`<div class="strip"><span>سؤال ${q.number}${s.limit?' من '+s.limit:''}</span>${badge(s.over?'نهاية المباراة':s.pausedAt?'متوقفة':phases[s.phase])}<bdi id="clock">00:00</bdi></div>
+ <h2>${P7.kinds[k]}</h2>${main}${s.revealed?lists(false,true):''}`,'board phase-'+s.phase+' kind-'+k);
 }
 
 function links(){
@@ -146,26 +195,25 @@ function links(){
 }
 function controls(){
  const s=room.party7State,q=s.currentRound,k=q?.kind,live=['playing','judging'].includes(s.phase);
- const options=P7.kinds.slice(1).map((v,i)=>`<option value="${i+1}" ${+chosen===i+1?'selected':''}>${v}</option>`).join('');
  const next=room.queue?.[0],check=k===1?s.buzz.winner?.id:next?.ticket;
  let ui='';
- if(s.over)ui='<p>انتهت المباراة • النتيجة على شاشة العرض</p>';
- else if(!live){
-   ui=`<div class="line"><select aria-label="اختيار الفقرة" id="kind">${options}</select>${button('draw','سحب عشوائي','gold')}</div>
-   ${button('start',s.phase==='intro'?'ابدأ الجولة':'ابدأ الفقرة المختارة','red wide')}
-   ${s.phase==='results'?button('final','إعلان النتيجة النهائية','pale wide'):''}`;
+ if(s.over)ui=button('again','مباراة جديدة بنفس الفرق','red wide');
+ else if(!q){
+   const warns=[!P7.hasScreen(room)?'اربط شاشة العرض لتدخل فقرات الصور في السحب.':'',P7.missing(room,3)].filter(Boolean);
+   ui=`<p>كل فقرة تبدأ تلقائيًا بعد النتيجة.</p>${button('start','ابدأ المباراة','red wide','',!P7.roster(room).some(m=>m.online))}${warns.map(w=>'<p class="help">'+esc(w)+'</p>').join('')}`;
  }else{
-   ui=`<div class="fields">${button('pause',s.pausedAt?'استئناف':'إيقاف مؤقت','gold')}${button('skip','تجاوز','pale','',!!s.pausedAt)}</div>`;
-   if(!s.pausedAt){
+   if(live&&!s.pausedAt){
      if(P7.together(k)){
        if(!s.revealed)ui+=`<div class="private"><small>خاص بالهوست</small>${lists(false,true)}</div>${button('reveal','كشف الإجابات للفريقين','gold wide','',!P7.ready(room))}`;
        else ui+=`<p class="help">اضغط على حكم الفريق لتغييره قبل الاعتماد</p><div class="line">${Object.keys(q.marks).map(t=>button('toggle',esc(s.teams[t].name)+(q.marks[t]?' ✓ +40':' ✕ −20'),q.marks[t]?'green':'red',t)).join('')}</div>${button('approve','اعتماد النقاط','gold wide')}`;
      }else if(k===3)ui+='<p>أول ترتيب صحيح يفوز تلقائيًا</p>';
      else{
-       ui+=`<div class="private"><small>الإجابة للهوست</small><h3>${esc(room.card.key)}</h3>${next?`<p>${esc(s.teams[next.team].name)} • ${esc(next.text)} • ${next.score} نقطة</p><small>حسب أسبقية الوصول • في الانتظار ${room.queue.length-1}</small>`:''}</div>`;
+       if(next)ui+=`<div class="private"><small>${esc(s.teams[next.team].name)} • ${esc(P7.byId(room,next.id)?.name)} • ${next.score} نقطة</small><h3>${esc(next.text)}</h3><small>وصلت بعد ${(next.ms/1000).toFixed(1)} ث • في الانتظار ${room.queue.length-1}</small></div>`;
        if(check)ui+=`<div class="fields">${button('correct','✓ صح','green',check)}${button('wrong','✕ خطأ','red',check)}</div>`;
+       else ui+=`<p>${k===1?'بانتظار أول جرس':'بانتظار إجابات الريّسين'}</p>`;
      }
    }
+   ui+=`<div class="line">${!s.hold?button('pause',s.pausedAt?'استئناف':'إيقاف مؤقت','gold'):''}${s.phase!=='results'?button('skip','تجاوز','pale','',!!s.pausedAt&&!s.hold):''}</div>${button('final','إنهاء المباراة وإعلان الفائز','pale wide')}`;
  }
  return card(`<h3>تحكم الهوست</h3>${ui}<div class="line sounds">${button('music','الموسيقى '+(s.sound.music?'✓':'×'),'mini '+(s.sound.music?'green':'pale'))}${button('effects','المؤثرات '+(s.sound.effects?'✓':'×'),'mini '+(s.sound.effects?'green':'pale'))}</div><p class="help">الصوت من شاشة العرض</p>`,'controls');
 }
@@ -174,6 +222,7 @@ function myPanel(){
  const s=room.party7State,q=s.currentRound,k=q?.kind,t=me.team,b=s.buzz;
  const heading=`<h2>${esc(me.name)}</h2><div>${badge(esc(s.teams[t].name),'team-'+t)} ${badge(label[me.role])}</div>`;
  let input='';
+ if(s.over)return '';
  if(s.phase==='lobby'||s.phase==='results'||s.phase==='intro'){
    if(me.role==='boss')input=button('release','التنازل عن دور الريّس','pale');
    else if(!s.bossLock[t])input=button('claim','★ تأكيد وحجز دور الريّس','gold');
@@ -195,7 +244,7 @@ function myPanel(){
 function render(){
  if(!room)return;
  const s=room.party7State;
- if(whichRound!==s.currentRound?.id){draft='';whichRound=s.currentRound?.id}
+ if(whichRound!==s.currentRound?.id){if(whichRound)window.scrollTo(0,0);draft='';whichRound=s.currentRound?.id}
  const host=role==='host',display=role==='display';
  const end=host?button('end','إنهاء الغرفة','ghost'):button('exit',display?'خروج من العرض':'مغادرة الغرفة','ghost');
  let content;
@@ -203,9 +252,9 @@ function render(){
    content=`<div class="desk"><div class="stage">${scores()}${board()}${controls()}</div>
    <aside>${links()}${card(`<h3>الفريقان</h3>${lists(true)}<p class="help">★ الريّس • ضمن الستة في كل فريق</p>`,'manage')}</aside></div>`;
  }else if(display){
-   content=`<button id="unlock" data-do="unlock" class="gold">♫ اضغط لتفعيل صوت العرض</button>${scores()}${board()}${s.phase==='lobby'?card(lists(),'audience'):''}`;
+   content=`${scores()}${board()}${s.phase==='lobby'?card(lists(),'audience'):''}`;
  }else content=`${scores()}${myPanel()}${board()}`;
- paint(`${top()}<div class="roomcontent">${content}</div><div class="bottom">${end}${foot()}</div>`,'room '+(host?'host':display?'display':'player'));
+ paint(`${top()}<div class="roomcontent">${content}</div><div class="bottom">${end}${foot()}</div>`,'room '+(host?(s.currentRound?'host inplay':'host'):display?'display':'player'));
  if(role==='display'&&$('unlock'))$('unlock').hidden=unlocked;
  if(!connected)root.querySelectorAll('.roomcontent button').forEach(b=>b.disabled=true);
 }
@@ -215,12 +264,24 @@ function tick(){
  const text=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
  if(e.textContent!==text)e.textContent=text;
  const q=room.party7State.currentRound,k=q.kind;
+ const s=room.party7State;
+ if($('remain')){
+   const remaining=Math.max(0,s.until-(net?.time?.()||Date.now()));
+   $('remain').textContent=Math.ceil(remaining/1000);
+   $('fill').style.width=Math.min(100,100*remaining/s.span)+'%';
+ }
+ if($('speed'))$('speed').style.width=Math.max(0,100-ms/300)+'%';
  const memory=$('memory'),worth=$('worth'),send=$('sendReply');
- if(memory){memory.hidden=ms>=q.duration;$('prompt').hidden=!memory.hidden}
+ if($('memorize')){
+   $('memorize').hidden=ms>=q.duration;
+   $('prompt').hidden=ms<q.duration;
+   $('memorize').textContent='احفظوا المشهد • '+Math.max(0,Math.ceil((q.duration-ms)/1000))+' ث';
+ }
+ if(memory)memory.hidden=ms>=q.duration;
  const wait=me?.team?Math.ceil((Math.max(q.duration,q.cool[me.team])-ms)/1000):0;
  if(send){send.disabled=!connected||wait>0;send.textContent=wait>0?'انتظر '+wait+' ث':'إرسال الإجابة'+(k===7?' • باقي '+(2-q.tries[me.team]):'')}
- if(worth)worth.textContent=(memory&&!memory.hidden?'احفظ الصورة • '+Math.ceil((q.duration-ms)/1000)+' ث • ':'')+P7.points(q,ms)+' نقطة'+(k===1||k===2?' • الخطأ −5':P7.together(k)?' • الخسارة −20':k===7?' • الوضوح '+Math.min(100,Math.floor(sec/30*100))+'٪':'');
- const mist=$('mist');if(mist)mist.style.filter='blur('+Math.max(0,24*(1-sec/30))+'px)';
+ if(worth)worth.textContent=(role==='host'&&ms<q.duration?'الصورة ظاهرة • '+Math.ceil((q.duration-ms)/1000)+' ث • ':'')+P7.points(q,ms)+' نقطة'+(k===1||k===2?' • الخطأ −5':P7.together(k)?' • الخسارة −20':k===7?' • الوضوح '+Math.min(100,Math.floor(sec/30*100))+'٪':'');
+ const mist=$('mist');if(mist)mist.style.filter='blur('+Math.max(0,36*(1-sec/30))+'px)';
 }
 setInterval(tick,250);
 function update(r,m){
@@ -273,8 +334,8 @@ function syncAudio(){
  if(enable)enable.hidden=unlocked;
  if(!connected||s.pausedAt||!s.sound.music)loop.pause();
  else if(loop.paused)loop.play().then(()=>{unlocked=true;if($('unlock'))$('unlock').hidden=true}).catch(()=>{if(loop.paused&&room?.party7State.sound.music&&!room.party7State.pausedAt){unlocked=false;if($('unlock'))$('unlock').hidden=false}});
- const q=s.currentRound,loss=q?.id+'-'+q?.delta.a+'-'+q?.delta.b;
- if(q&&lastLoss!==loss&&s.sound.effects&&Object.values(q.delta).some(n=>n<0)&&!q.winner){
+ const q=s.currentRound,loss=q?.id+'-'+(q?.lastMiss?.at||0)+'-'+q?.delta.a+'-'+q?.delta.b;
+ if(q&&lastLoss!==loss&&s.sound.effects&&(q.lastMiss||Object.values(q.delta).some(n=>n<0))&&!q.winner){
    laugh.currentTime=0;laugh.play().catch(()=>{});
  }
  lastLoss=loss;
@@ -289,11 +350,6 @@ root.addEventListener('input',e=>{
  if(e.target.id==='reply')draft=e.target.value;
  if(e.target.id==='name')selection.name=e.target.value;
 });
-root.addEventListener('change',e=>{
- if(e.target.id!=='kind')return;
- chosen=e.target.value;
- if(room.party7State.phase==='intro')net.act('draw',chosen);
-});
 root.addEventListener('submit',e=>{
  e.preventDefault();if(busy)return;
  switch(e.target.id){
@@ -305,6 +361,7 @@ root.addEventListener('submit',e=>{
     if(!connected)return say('انتظر الاتصال');
     busy=true;net.send({type:'join',...selection});break;
    case 'answer':
+    if($('sendReply')?.disabled)return;
     if(!$('reply').value.trim())return say('اكتب إجابة');
     busy=true;net.send({type:'act',action:'answer',text:$('reply').value,round:whichRound});break;
  }
@@ -326,17 +383,9 @@ root.addEventListener('click',e=>{
  if(!connected)return say('انتظر الاتصال');
  if(role==='host'){
    if(['remove','free'].includes(a)&&!confirm((a==='free'?'تفك حجز الريّس عن ':'تخرج ')+P7.byId(room,arg)?.name+'؟'))return;
-   if(a==='start'){
-     const kind=room.party7State.phase==='intro'?P7.questionKind(room):Number(chosen);
-     if(!P7.roster(room).some(m=>m.online))return say('دخّل مشارك واحد على الأقل ');
-     const activeTeams=['a','b'].map(t=>P7.roster(room,t).filter(m=>m.online)).filter(group=>group.length);
-     if(!P7.together(kind)&&kind!==1&&activeTeams.some(group=>!group.some(m=>m.role==='boss')))return say('لازم كل فريق حاضر يحجز ريّس متصل');
-     if(P7.together(kind)&&activeTeams.some(group=>group.length<2)&&!confirm('فيه فريق فيه لاعب واحد، وبيحقق الشرط تلقائيًا. تبي تبدأ؟'))return;
-     if(room.party7State.phase!=='intro')net.act('draw',chosen);
-   }
    if(a==='final'&&!confirm('إعلان الفائز وإنهاء المباراة؟'))return;
    net.act(a,arg);
-   if(a==='draw'){chosen=String(P7.questionKind(room));render()}
+
  }else{
    const msg={type:'act',action:a,round:whichRound};
    if(a==='up'||a==='down')Object.assign(msg,{action:'move',index:Number(arg),step:a==='up'?-1:1,version:room.order[me.team].join('')});
@@ -351,7 +400,7 @@ if(file)home();
 else if(owner&&/^\d{6}$/.test(owner)){
  code=owner;
  const r=P7Net.restore(code);
- if(r){chosen=String(P7.questionKind(r)||1);host(r)}else waiting('تحكم الهوست متاح من التبويب اللي أنشأ الغرفة فقط.');
+ if(r){host(r)}else waiting('تحكم الهوست متاح من التبويب اللي أنشأ الغرفة فقط.');
 }else if(roomCode&&/^\d{6}$/.test(roomCode)){
  code=roomCode;role=url.searchParams.get('role')==='display'?'display':'player';
  waiting('ننتظر رد الهوست…');net=P7Net.client(code,role==='display',events);
