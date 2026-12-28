@@ -8,7 +8,7 @@ const team=name=>({name,score:0,flipUsed:false});
 const buzz=()=>({winner:null,serverTimestamp:null,tried:[],lockedTo:null});
 function create(code,title,a,b,local){
  const party7State={
-   phase:'lobby',limit:0,over:false,currentRound:null,pausedAt:null,buzz:buzz(),teams:{a:team(clean(a)||'الأحمر'),b:team(clean(b)||'الأخضر')},
+   phase:'lobby',stage:{actors:true,crowd:true,film:true,calm:false},limit:0,over:false,currentRound:null,pausedAt:null,buzz:buzz(),teams:{a:team(clean(a)||'الأحمر'),b:team(clean(b)||'الأخضر')},
    bossLock:{a:null,b:null},revealed:false,result:'',sound:{music:true,effects:true,crowd:true,levels:{music:55,effects:72,crowd:58}}
  };
  return {gameMode:'party7',protocol:341,id:uid(),code,title:clean(title,25)||'سهرة المسرح',local,rev:0,party7State,
@@ -225,7 +225,17 @@ function advance(r,now=Date.now()){
 }
 function control(r,action,arg,now=Date.now()){
  const s=r.party7State,q=s.currentRound,k=q?.kind;
- if(['music','effects','crowd'].includes(action)){
+ if(action==='encore'){
+   if(s.stage?.crowd===false||s.stage?.calm||s.pausedAt||s.phase==='intro'||(s.phase==='playing'&&visual(k)))return 'انتظر انتهاء المشهد أو فعّل حركة الجمهور';
+   if(s.encore&&now-s.encore.at<3300)return 'المقلب شغّال الحين';
+   const old=s.encore?.index;
+   const index=(Number.isInteger(old)?old+1+Math.floor(Math.random()*11):Math.floor(Math.random()*12))%12;
+   s.encore={at:now,index};
+ }else if(action==='stage'){
+   if(!['actors','crowd','film','calm'].includes(arg))return 'خيار غير متاح';
+   const options=s.stage||(s.stage={actors:true,crowd:true,film:true,calm:false});
+   options[arg]=!options[arg];
+ }else if(['music','effects','crowd'].includes(action)){
    s.sound[action]=!s.sound[action];
    if(s.sound[action]&&!s.sound.levels[action])s.sound.levels[action]=60;
  }else if(action==='level'){

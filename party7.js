@@ -7,6 +7,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const digits=s=>s.replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)&15)).replace(/[^0-9]/g,'');
 const label={display:'شاشة العرض',boss:'الريّس',player:'مشارك',host:'الهوست'};
 const phases={lobby:'الانتظار',intro:'قبل الجولة',playing:'الجولة شغّالة',judging:'عند الهوست',results:'النتيجة'};
+const tour=url.searchParams.get('showcase')==='1'&&!url.searchParams.has('room')&&!url.searchParams.has('host');
 const file=location.protocol==='file:',title=esc(Masrah.party7);
 let room,me,net,role='',status='',connected=false,preview,toastTimeout,selection={team:'a',role:'player',name:''},draft='',whichRound,code='',busy=false,ended=false;
 function say(msg){
@@ -18,7 +19,7 @@ const badge=(name,cls='')=>`<span class="tag ${cls}">${name}</span>`;
 const icon=(pos='0% 0%',type='')=>`<i class="actor ${type}" style="background-position:${pos}" aria-hidden="true"></i>`;
 const card=(content,cls='')=>`<section class="sheet ${cls}">${content}</section>`;
 const intro=()=>`<div class="logo">${icon('100% 100%')}<div><small>مسرح 30</small><h1>${title}</h1></div></div>`;
-const foot=()=>`<footer><span>✦</span> <bdi>V3.4.4 ALPHA</bdi> <span>✦</span></footer>`;
+const foot=()=>`<footer><span>✦</span> <bdi>V3.4.5 ALPHA</bdi> <span>✦</span></footer>`;
 const back=()=>`<a class="back" href="./index.html">→ &nbsp; اختيار اللعبة</a>`;
 const homeBtn=()=>`<a href="./party7.html" class="btn pale">الرجوع للغرف</a>`;
 function paint(html,cls=''){
@@ -207,7 +208,7 @@ function controls(){
    }
    ui+=`<div class="line">${!s.hold?button('pause',s.pausedAt?'استئناف':'إيقاف مؤقت','gold'):''}${s.phase!=='results'?button('skip','تجاوز','pale','',!!s.pausedAt&&!s.hold):''}</div>${button('final','إنهاء المباراة وإعلان الفائز','pale wide')}`;
  }
- return card(`<h3>تحكم الهوست</h3>${ui}${mixer(s.sound)}`,'controls');
+ return card(`<h3>تحكم الهوست</h3>${ui}${LivingStage.options(s)}${mixer(s.sound)}`,'controls');
 }
 
 function myPanel(){
@@ -248,6 +249,7 @@ function render(){
  }else content=`${scores()}${myPanel()}${board()}`;
  paint(`${top()}<div class="roomcontent">${content}</div><div class="bottom">${end}${foot()}</div>`,'room '+(host?(s.currentRound?'host inplay':'host'):display?'display':'player'));
  window.StageCast?.dress(s,display);
+ if(display)LivingStage.show(room,tour,connected,net?.time);
  if(role==='display'&&$('unlock'))$('unlock').hidden=unlocked;
  if(!connected)root.querySelectorAll('.roomcontent button').forEach(b=>b.disabled=true);
 }
@@ -259,7 +261,7 @@ function tick(){
  const q=room.party7State.currentRound,k=q.kind;
  const s=room.party7State;
  if($('remain')){
-   const remaining=Math.max(0,s.until-(net?.time?.()||Date.now()));
+   const remaining=Math.max(0,s.until-(s.pausedAt||net?.time?.()||Date.now()));
    $('remain').textContent=Math.ceil(remaining/1000);
    $('fill').style.width=Math.min(100,100*remaining/s.span)+'%';
  }
@@ -270,7 +272,7 @@ function tick(){
    $('prompt').hidden=ms<q.duration;
    $('memorize').textContent='احفظوا المشهد • '+Math.max(0,Math.ceil((q.duration-ms)/1000))+' ث';
  }
- if(memory)memory.hidden=ms>=q.duration;
+ if(memory){memory.hidden=ms>=q.duration;memory.closest('.ls-memory')?.classList.toggle('ls-gone',memory.hidden)}
  const wait=me?.team?Math.ceil((Math.max(q.duration,q.cool[me.team])-ms)/1000):0;
  if(send){send.disabled=!connected||wait>0;send.textContent=wait>0?'انتظر '+wait+' ث':'إرسال الإجابة'+(k===7?' • باقي '+(2-q.tries[me.team]):'')}
  if(worth)worth.textContent=(role==='host'&&ms<q.duration?'الصورة ظاهرة • '+Math.ceil((q.duration-ms)/1000)+' ث • ':'')+P7.points(q,ms)+' نقطة'+(k===1||k===2?' • الخطأ −5':P7.together(k)?' • الخسارة −20':k===7?' • الوضوح '+Math.min(100,Math.floor(sec/30*100))+'٪':'');
@@ -290,7 +292,7 @@ function state(ok,note=''){
  else if(!ok)waiting(note);
 }
 function finish(message){
- ended=true;window.StageCast?.clear();speaker?.close();
+ ended=true;LivingStage.close();window.StageCast?.clear();speaker?.close();
  paint(`${intro()}${card(`<h2>${esc(message)}</h2><div class="line">${homeBtn()}<a class="btn red" href="./index.html">اختيار اللعبة</a></div>`)}`,'compact');
 }
 function fail(message){
@@ -387,6 +389,10 @@ root.addEventListener('click',e=>{
  const el=e.target.closest('button[data-do]');if(!el||el.disabled)return;
  const a=el.dataset.do,arg=el.dataset.arg;
  if(a==='unlock')return enableAudio();
+ if(a==='full')return LivingStage.full();
+ if(a==='backstage')return LivingStage.toggleMenu();
+ if(tour&&a==='exit')return location.assign('./index.html');
+ if(tour&&a==='demo')return net.step(arg);
  if(a==='retry')return location.reload();
  if(a==='local')return make(true);
  if(a==='display')return openSeat(true);
@@ -413,7 +419,10 @@ window.addEventListener('pagehide',()=>{speaker?.close();if(!ended)net?.close()}
 window.addEventListener('pageshow',e=>{if(e.persisted&&!ended)location.reload()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){net?.wake?.();if(role==='display'&&connected)syncAudio()}});
 const owner=url.searchParams.get('host'),roomCode=url.searchParams.get('room');
-if(file)home();
+if(tour){
+ role='display';connected=true;code='303045';warmPictures();
+ net=StagePreview.start(update,code);net.step('begin');
+}else if(file)home();
 else if(owner&&/^\d{6}$/.test(owner)){
  code=owner;
  const r=P7Net.restore(code);

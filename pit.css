@@ -1,0 +1,103 @@
+/* مقدمة الخشبة محصورة في آخر ١٩٠ بكسل من المشهد */
+#ls-pit{position:absolute;left:0;bottom:0;width:1600px;height:190px;overflow:hidden;pointer-events:none;direction:ltr;z-index:8;color:#ffe294;font-family:Kufi,Arial}
+.lp-rail{position:absolute;left:0;right:0;top:9px;height:40px;background:linear-gradient(#ec9946,#67260b 12%,#321006 13%,#561b09 48%,#36100a 56%,#130708);box-shadow:0 3px 9px #000}
+.lp-rail:before,.lp-rail:after{content:"";position:absolute;left:0;right:0;top:-8px;height:24px;background:radial-gradient(ellipse 12px 11px,#fffada 30%,#ffcf6a 59%,#a4480c 69%,#34100a 80%,transparent 90%) 0 0/80px 24px;filter:drop-shadow(0 0 8px #ffbf43);animation:lp-lamps 2.6s steps(3) alternate infinite}
+.lp-rail:after{background-position:40px 0;animation-delay:-2.6s}
+@keyframes lp-lamps{to{opacity:.65}}
+.lp-far{position:absolute;bottom:0;left:-16px;display:flex;width:1640px;height:151px;background:linear-gradient(transparent,#240e0e 60%,#120608)}
+.lp-far i{display:block;width:83px;flex:none;margin:0 -7px;border-radius:50% 48% 42% 51%;background:#2d100e;box-shadow:inset 1px 4px #8a4222,0 55px 0 19px #210d0e}
+.lp-far i:nth-child(3n){margin-top:17px;box-shadow:inset 2px 3px #6e3920,0 55px 0 19px #210d0e}
+.lp-far i:nth-child(odd):before{display:block;content:'';width:63px;height:25px;background:#2d100e;border-top:3px solid #8a4222;border-radius:18px 18px 0 0;margin:-6px auto;box-shadow:0 8px #140707}
+.lp-chair{position:absolute;width:136px;height:176px;bottom:0}
+.lp-person{width:100%;height:100%;position:relative;transform-origin:50% 100%}
+.lp-breath,.lp-face{position:absolute;top:0;left:0;right:0;bottom:0}
+.lp-neck{position:absolute;width:var(--height);height:var(--height);bottom:38px;left:calc(50% - var(--height) / 2);transform-origin:50% 90%}
+.lp-face{background-image:url(./seats345.webp);background-size:400% 300%;background-repeat:no-repeat;transform:scaleX(var(--look,1))}
+.lp-breath{animation:lp-breath var(--pace) steps(24) var(--lag) infinite;transform-origin:50% 90%}
+.lp-suit{position:absolute;bottom:-24px;left:9px;width:120px;height:92px;border-radius:48% 48% 20% 20%;background:linear-gradient(58deg,transparent 42%,#e9bb74 43% 51%,transparent 52%),linear-gradient(-58deg,transparent 42%,#e6b577 43% 51%,transparent 52%),var(--coat);border:4px solid #1b0c08;box-shadow:inset 1px 4px 0 #ffce5733}
+.lp-seat{position:absolute;left:-3px;bottom:-40px;width:142px;height:70px;border-radius:45px 45px 0 0;background:linear-gradient(180deg,#b0431a,#751513 15%,#350b10 52%,#12080a 80%);box-shadow:inset 0 3px 0 #e17737,inset 0 7px 0 #5b120c;border:4px solid #150908}
+.lp-chair:nth-of-type(odd) .lp-seat{bottom:-49px}
+.lp-chair svg,.lp-table svg{width:100%;height:100%;display:block}
+.lp-table{position:absolute;bottom:-20px;width:119px;height:54px;margin-left:-48px;background:#43160a;border:4px solid #180908;border-radius:50%;box-shadow:inset 0 6px #dc8234,inset 0 17px #854425,0 14px #120608}
+.lp-table span{position:absolute;width:48px;bottom:21px;left:41px}
+.lp-table i{position:absolute;left:14px;top:-15px;width:19px;height:24px;border:2px solid #241006;border-radius:3px;background:#f6af56;box-shadow:inset -4px 0 #af5520}
+.lp-table i:after{content:'';position:absolute;width:11px;height:18px;top:-17px;left:2px;border-radius:90% 0 64% 55%;background:#fffbd3;box-shadow:0 0 16px 5px #ffbb35;animation:lp-candle 1.2s steps(4) infinite alternate}
+@keyframes lp-candle{to{transform:rotate(-25deg) scale(.9,.8)}}
+.lp-paws{display:none;position:absolute;width:90px;height:52px;left:26px;bottom:16px}
+.lp-paws i{position:absolute;width:47px;left:0;transform:rotate(16deg);animation:lp-clap .31s steps(4) var(--delay) 8}
+.lp-paws i+ i{left:auto;right:0;animation-name:lp-clap2;transform:scaleX(-1) rotate(16deg)}
+.lp-clap .lp-paws{display:block;animation:lp-rise 2.6s var(--delay) both}
+.lp-clap .lp-neck{animation:lp-bop .46s steps(5) var(--delay) 5}
+@keyframes lp-clap{50%{transform:translateX(22px) rotate(4deg)}}
+@keyframes lp-clap2{50%{transform:translateX(-22px) scaleX(-1) rotate(4deg)}}
+@keyframes lp-rise{0%,100%{transform:translateY(70px)}12%,89%{transform:translateY(-17px)}}
+@keyframes lp-breath{0%,100%{transform:translateY(2px) rotate(-1deg)}50%{transform:translateY(-3px) rotate(1.7deg)}}
+@keyframes lp-bop{50%{transform:translateY(-9px) rotate(6deg)}}
+.lp-zzz,.lp-ha,.lp-sign,.lp-rate{position:absolute;opacity:0;top:0;left:58%;color:#fff3bc;text-shadow:3px 3px #1b0905,-2px -2px #1b0905;font:bold italic 34px Georgia;white-space:nowrap}
+.lp-sleep .lp-neck{transform:rotate(28deg) translateY(27px);transition:transform .66s steps(6)}
+.lp-sleep .lp-zzz{animation:lp-z 1.9s infinite}
+.lp-sleep .lp-face:after{content:"";position:absolute;top:38%;left:44%;width:33%;height:12%;background:#c4793e;border-radius:15% 20% 80% 90%;border-bottom:4px solid #1a0706;transform:rotate(-29deg)}
+@keyframes lp-z{0%{opacity:0;transform:translateY(47px) scale(.7)}25%,70%{opacity:1}100%{opacity:0;transform:translate(6px,-4px) scale(1.1)}}
+.lp-wake .lp-neck{animation:lp-wake .91s steps(10)}
+@keyframes lp-wake{0%{transform:rotate(30deg) translateY(24px)}24%{transform:translateY(-13px) rotate(-11deg)}50%{transform:rotate(8deg)}75%{transform:rotate(-6deg)}}
+.lp-corn,.lp-cup{position:absolute;bottom:20px;left:7px;width:66px;transform-origin:50% 80%}
+.lp-corn{left:5px;bottom:17px}
+.lp-steal{position:absolute;top:100px;left:96px;width:49px;opacity:0;transform-origin:50% 50%}
+.lp-steal:before{position:absolute;content:'';width:95px;height:14px;background:#160a06;top:30px;right:20px;border-radius:55%;transform:rotate(-7deg);z-index:-1}
+.lp-steal i{position:absolute;width:24px;top:-10px;right:0;opacity:0}
+.lp-grab{z-index:1}
+.lp-grab .lp-steal{animation:lp-grab 2.75s steps(30)}
+.lp-grab .lp-steal i{animation:lp-grabbed 2.75s steps(5)}
+.lp-grab .lp-neck{animation:lp-lean 2.5s steps(23)}
+@keyframes lp-grab{0%,100%{opacity:0;transform:translate(-40px,55px)}12%,88%{opacity:1}39%,56%{transform:translate(47px,-31px) rotate(18deg)}75%{transform:translate(-12px,-21px) rotate(-24deg)}}
+@keyframes lp-grabbed{0%,44%,81%,100%{opacity:0}45%,80%{opacity:1}}
+@keyframes lp-lean{35%,63%{transform:rotate(15deg) translateX(8px)}}
+.lp-protect .lp-corn{animation:lp-grudge 2s steps(18)}
+.lp-protect .lp-face,.lp-annoy .lp-face{transform:scaleX(calc(-1 * var(--look)))}
+@keyframes lp-grudge{33%,80%{transform:translate(50px,1px) rotate(12deg)}}
+.lp-news{position:absolute;bottom:0;left:4px;width:139px;height:92px;background:#f8dba4;color:#38120d;border:4px solid #291208;transform:translateY(112%) rotate(180deg)}
+.lp-news b{display:block;font-size:13px;border-bottom:3px double;padding:0;margin:0 4px}
+.lp-news i{position:absolute;left:6px;bottom:5px;width:69px;height:49px;background:repeating-linear-gradient(#482818 0 2px,transparent 2px 5px)}
+.lp-news em{position:absolute;right:6px;bottom:6px;font:42px Georgia;background:#ba8e56}
+.lp-read .lp-news{animation:lp-news 4.6s steps(38)}
+.lp-read .lp-neck{animation:lp-lean 4s steps(33)}
+@keyframes lp-news{22%,42%{transform:translateY(-36px) rotate(187deg)}58%,82%{transform:translateY(-35px) rotate(170deg)}}
+.lp-cup{width:53px;left:15px}
+.lp-sip .lp-cup{animation:lp-sip 3.6s steps(34)}
+@keyframes lp-sip{20%,40%{transform:translate(-3px,-52px) rotate(43deg)}58%,71%{transform:translate(-16px,-45px) rotate(171deg)}76%,84%{transform:translate(-18px,-37px) rotate(190deg)}}
+.lp-sip .lp-neck{animation:lp-scan 3.4s steps(26)}
+.lp-sip:after,.lp-annoy:after,.lp-wake:after{content:"!";position:absolute;left:3px;top:-6px;font:italic 900 46px Georgia;color:#ffdb77;text-shadow:3px 2px #331005;animation:lp-z 1.2s both}
+.lp-sip:after{content:"؟";font-family:Kufi;animation-delay:1.8s}
+@keyframes lp-scan{25%,40%{transform:rotate(16deg)}53%,80%{transform:rotate(-17deg)}}
+.lp-ha{font:700 22px Kufi;left:43%}
+.lp-laugh .lp-ha{animation:lp-z 1s 2}
+.lp-laugh .lp-neck{animation:lp-laugh .41s steps(4) 5}
+@keyframes lp-laugh{50%{transform:rotate(-11deg) translateY(7px)}}
+.lp-jump .lp-person{animation:lp-jump .7s steps(8)}
+@keyframes lp-jump{18%{transform:scaleY(.9)}44%{transform:translateY(-14px)}70%{transform:scaleY(.91)}}
+.lp-annoy .lp-neck{animation:lp-bop .38s steps(4) 2}
+.lp-camera,.lp-glasses,.lp-flag{position:absolute;bottom:-75px;left:23px;width:87px}
+.lp-photo .lp-camera,.lp-spy .lp-glasses{animation:lp-lift 2.1s steps(22)}
+.lp-spy .lp-glasses{animation-duration:3s}
+.lp-photo .lp-camera:after{content:'✦';position:absolute;left:45px;top:-22px;font:72px Georgia;color:#fff7d2;text-shadow:0 0 13px #ffc25f;animation:lp-snap .41s 1s both}
+@keyframes lp-snap{0%,100%{opacity:0;transform:scale(.35)}40%{opacity:1;transform:scale(1.35)}}
+@keyframes lp-lift{20%,77%{transform:translateY(-131px) rotate(4deg)}55%{transform:translateY(-136px) rotate(-8deg)}}
+.lp-wave .lp-flag{animation:lp-flag .85s steps(8) 3;left:74px;bottom:36px;transform-origin:16% 90%}
+@keyframes lp-flag{0%,100%{transform:rotate(-17deg)}50%{transform:rotate(18deg)}}
+.lp-rate{background:#f6d486;line-height:1.3;color:#971f12;text-shadow:none;border-radius:9px;border:4px solid #220b07;left:0;width:68px}
+.lp-judge .lp-rate{opacity:1;animation:lp-z 2.2s both}
+.lp-walker{position:absolute;width:139px;left:-170px;bottom:-45px;filter:brightness(.43) sepia(.3);z-index:3}
+.lp-stride{height:190px}
+.lp-stride .lp-face{height:138px;z-index:2}
+.lp-stride i{position:absolute;width:118px;height:120px;background:#401e18;border:4px solid #1b0a07;top:109px;left:7px;border-radius:43%}
+.lp-stride b{position:absolute;top:97px;left:98px;width:51px;height:62px;background:repeating-linear-gradient(90deg,#ebc380 0 8px,#be3026 8px 16px);border:4px solid #150803;transform:rotate(-11deg)}
+.lp-pass{animation:lp-pass 4.5s steps(54)}
+.lp-pass .lp-stride{animation:lp-stride .4s steps(5) infinite}
+@keyframes lp-pass{to{transform:translateX(1780px)}}
+@keyframes lp-stride{50%{transform:translateY(11px) rotate(6deg)}}
+
+.lp-steal:before{height:36px;width:75px;border:12px solid #21100a;border-top:none;border-left:none;border-radius:0 0 100% 0;background:transparent;top:31px;right:17px;transform:rotate(-12deg)}
+.lp-steal i{top:-16px;right:-6px}
+.lp-c1 .lp-neck{z-index:1}
+.lp-c1 .lp-steal{z-index:2}
+.lp-c1.lp-grab .lp-neck{transform-origin:50% 94%}
