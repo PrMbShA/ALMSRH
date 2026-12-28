@@ -11,7 +11,7 @@ function create(code,title,a,b,local){
    phase:'lobby',limit:0,over:false,currentRound:null,pausedAt:null,buzz:buzz(),teams:{a:team(clean(a)||'الأحمر'),b:team(clean(b)||'الأخضر')},
    bossLock:{a:null,b:null},revealed:false,result:'',sound:{music:true,effects:true}
  };
- return {gameMode:'party7',protocol:32,id:uid(),code,title:clean(title,25)||'سهرة المسرح',local,rev:0,party7State,
+ return {gameMode:'party7',protocol:33,id:uid(),code,title:clean(title,25)||'سهرة المسرح',local,rev:0,party7State,
    members:[],answers:{},order:{a:[],b:[]},updated:Date.now()};
 }
 const player=m=>m.role==='boss'||m.role==='player';
@@ -117,16 +117,9 @@ function finish(s,result,now){
  if(s.currentRound)s.currentRound.finishedAt=s.pausedAt||now;
  s.pausedAt=null;
 }
-// بنك البداية. البطاقة الخاصة بالهوست لا تدخل في النسخة العامة إلا بعد انتهاء السؤال.
-const bank=[[],
- [['كم ضلعًا للمسدس؟','6'],['ما أكبر كوكب في مجموعتنا الشمسية؟','المشتري'],['ما عاصمة المغرب؟','الرباط'],['كم لاعبًا يبدأ المباراة في فريق كرة القدم؟','11'],['أي بحر يقع غرب السعودية؟','الأحمر'],['كم دقيقة في ساعتين ونصف؟','150'],['ما الكوكب الأحمر؟','المريخ'],['كم عدد ألوان قوس قزح؟','7']],
- [['من كان في الوسط؟','الذرة',25,[2,5,1]],['من كان على اليمين؟','البطاطس',20,[6,4,0]],['كم علبة فشار شفت؟','اثنتان',15,[0,5,1]],['من كان على اليسار؟','الناتشوز',20,[5,2,3]],['من كان لابس نظارة شمسية؟','فشار الجبن',15,[3,2,0]],['كم حبة طماطم شفت؟','ثلاث',25,[4,4,5,4,1]]],
- [['من الأصغر إلى الأكبر','3|11|25|42|100'],['من الأقرب للشمس إلى الأبعد','عطارد|الزهرة|الأرض|المريخ|المشتري'],['من الأقصر إلى الأطول','ثانية|دقيقة|ساعة|يوم|أسبوع'],['رتّب الشهور من بداية السنة','فبراير|أبريل|يونيو|أغسطس|نوفمبر'],['من الأصغر مساحة إلى الأكبر','البحرين|قطر|الكويت|الإمارات|السعودية'],['رتب أيام الأسبوع بداية من الأحد','الأحد|الاثنين|الأربعاء|الخميس|السبت']],
- ['سمّ لونًا','اكتب نوع بيتزا','سمّ فاكهة صيفية','وش تشرب مع الفطور؟','سمّ نادٍ سعودي','وش أول شيء تاخذه للبر؟'].map(x=>[x]),
- ['سمّ دولة عربية','سمّ حيوانًا','اكتب نوع سيارة','سمّ لاعب كرة قدم','سمّ مدينة سعودية','سمّ أكلة شعبية'].map(x=>[x]),
- [['وش المثل؟','الوقت كالسيف',15,[0, 1]],['وش المثل؟','الصبر مفتاح الفرج',20,[0, 2, 3]],['وش المثل؟','عصفور في اليد خير من عشرة على الشجرة',25,[4, 5, 14, 15, 4, 6]],['وش التعبير؟','قلب من ذهب',15,[7, 8]],['وش المثل؟','يد واحدة لا تصفق',20,[5, 9, 10]],['وش المثل؟','العين بصيرة واليد قصيرة',25,[11, 12, 5, 13]]],
- ['فشار مملح','فشار كراميل','فشار جبن','ناتشوز','طماطم','ذرة','بطاطس'].map((x,i)=>['مين الشخصية؟',x,0,[i]])
-];
+// حزمة محلية تعمل من GitHub Pages. الصور تُحدد برقم الخانة في اللوحة.
+const bank=globalThis.MasrahQuestions;
+if(!bank||bank.length!==8||bank.slice(1).some(g=>g.length!==30))throw Error("questions33.js");
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function draw(r,k){
  const s=r.party7State,prev=s.currentRound,number=(prev?.number||0)+1;
@@ -137,9 +130,9 @@ function draw(r,k){
    available=bank[k].map((_,i)=>i).filter(i=>i!==last||bank[k].length===1);
  }
  if(prev?.kind===k&&available.length>1)available=available.filter(i=>i!==prev.index);
- const index=shuffle(available)[0], [prompt,key,value,art]=bank[k][index];
- const q=s.currentRound={number,id:uid(),kind:k,index,questionId:k+'-'+index,startedAt:null,pausedMs:0,finishedAt:null,players:[],value:value||0,duration:k===2?(30-value)*400:0,tries:{a:0,b:0},cool:{a:0,b:0},delta:{a:0,b:0},marks:{}};
- r.card={prompt,key,art};r.answers={};r.queue=[];r.order={a:[],b:[]};
+ const index=shuffle(available)[0], [prompt,key,value,art,level,source,example]=bank[k][index];
+ const q=s.currentRound={number,id:uid(),kind:k,index,level,questionId:k+'-'+index,startedAt:null,pausedMs:0,finishedAt:null,players:[],value:value||0,duration:k===2?(30-value)*400+1000:0,tries:{a:0,b:0},cool:{a:0,b:0},delta:{a:0,b:0},marks:{}};
+ r.card={prompt,key,art,source,example};r.answers={};r.queue=[];r.order={a:[],b:[]};
  if(k===3){
    const sorted=key.split('|'),items=shuffle([...sorted]);
    if(items.join('|')===key)items.reverse();
