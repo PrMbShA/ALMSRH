@@ -18,7 +18,7 @@ const badge=(name,cls='')=>`<span class="tag ${cls}">${name}</span>`;
 const icon=(pos='0% 0%',type='')=>`<i class="actor ${type}" style="background-position:${pos}" aria-hidden="true"></i>`;
 const card=(content,cls='')=>`<section class="sheet ${cls}">${content}</section>`;
 const intro=()=>`<div class="logo">${icon('100% 100%')}<div><small>مسرح 30</small><h1>${title}</h1></div></div>`;
-const foot=()=>`<footer><span>✦</span> <bdi>V3.4.1 ALPHA</bdi> <span>✦</span></footer>`;
+const foot=()=>`<footer><span>✦</span> <bdi>V3.4.4 ALPHA</bdi> <span>✦</span></footer>`;
 const back=()=>`<a class="back" href="./index.html">→ &nbsp; اختيار اللعبة</a>`;
 const homeBtn=()=>`<a href="./party7.html" class="btn pale">الرجوع للغرف</a>`;
 function paint(html,cls=''){
@@ -113,12 +113,12 @@ function warmPictures(){
  for(const id of atlases){
    const img=new Image();
    img.onerror=()=>say('تعذّر تحميل '+id+'.webp، تأكد من رفع ملفات الصور');
-   img.src='./'+id+'.webp?v=341';
+   img.src='./'+id+'.webp?v=342';
  }
 }
 function photo(k,n){
  const x=n%5,y=Math.floor((n%15)/5),name=atlases[(k===7?2:0)+Math.floor(n/15)];
- return '<div class="frame33"><i style="background-image:url(./'+name+'.webp?v=341);background-position:'+x*25+'% '+y*50+'%"></i></div>';
+ return '<div class="frame33"><i style="background-image:url(./'+name+'.webp?v=342);background-position:'+x*25+'% '+y*50+'%"></i></div>';
 }
 function puzzle(glyphs){
  return glyphs.map(g=>MasrahSymbols[g]?'<img alt="" src="'+MasrahSymbols[g]+'">':'<b>'+esc(g)+'</b>').join('');
@@ -247,6 +247,7 @@ function render(){
    content=`${scores()}${board()}${s.phase==='lobby'?card(lists(),'audience'):''}`;
  }else content=`${scores()}${myPanel()}${board()}`;
  paint(`${top()}<div class="roomcontent">${content}</div><div class="bottom">${end}${foot()}</div>`,'room '+(host?(s.currentRound?'host inplay':'host'):display?'display':'player'));
+ window.StageCast?.dress(s,display);
  if(role==='display'&&$('unlock'))$('unlock').hidden=unlocked;
  if(!connected)root.querySelectorAll('.roomcontent button').forEach(b=>b.disabled=true);
 }
@@ -289,7 +290,7 @@ function state(ok,note=''){
  else if(!ok)waiting(note);
 }
 function finish(message){
- ended=true;speaker?.close();
+ ended=true;window.StageCast?.clear();speaker?.close();
  paint(`${intro()}${card(`<h2>${esc(message)}</h2><div class="line">${homeBtn()}<a class="btn red" href="./index.html">اختيار اللعبة</a></div>`)}`,'compact');
 }
 function fail(message){
@@ -339,15 +340,18 @@ function enableAudio(){
  if(role!=='display'||!room||ended)return;
  if(!speaker)speaker=MasrahScore.create(msg=>{markAudio(false);say(msg)},markAudio);
  tried=true;
- speaker.enable(room.party7State,net?.time).then(ready=>{if(!ended)markAudio(ready)});
+ speaker.enable(room.party7State,net?.time,room).then(ready=>{if(!ended)markAudio(ready)});
 }
+for(const event of ['click','keydown','touchend'])document.addEventListener(event,e=>{
+ if(role==='display'&&connected&&room&&!unlocked&&!room.party7State.pausedAt&&e.target.id!=='unlock')enableAudio();
+},true);
 function syncAudio(){
  if(role!=='display'||!room||ended)return;
  if(!tried){
-   if(navigator.userActivation?.hasBeenActive||navigator.getAutoplayPolicy?.('audiocontext')==='allowed')enableAudio();
+   enableAudio();
    return;
  }
- speaker.sync(room.party7State,net?.time);
+ speaker.sync(room.party7State,net?.time,room);
 
 }
 root.addEventListener('input',e=>{

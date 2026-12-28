@@ -5,7 +5,8 @@ const games=['','bell','recall','race','together','opposite','detective','fog'];
 const loops=new Set(['lobby',...games.slice(1,7)]);
 const channels=['music','effects','crowd'];
 const short=new Set(['curtain','ding','laugh','applause','loss']);
-const path=id=>'./'+(id==='laugh'?'laugh':'m341-'+id)+'.mp3?v=341';
+const foley=new Set('open close film gong page type splat chuckle roar giggle polite ovation gasp crash boo whistle'.split(' '));
+const path=id=>foley.has(id)?'./fx342-'+id+'.mp3':'./'+(id==='laugh'?'laugh':'m341-'+id)+'.mp3?v=341';
 const gains={music:.83,effects:.96,crowd:.72};
 const clamp=v=>Math.max(0,Math.min(1,v));
 function scene(s){
@@ -78,12 +79,91 @@ function create(onError,onState=()=>{}){
    if(!short.has(id))cache.delete(id);
    active=null;
  }
- function fx(id,bus){
-   if(!latest.sound[bus]||paused||!unlocked())return;
-   const at=now(),round=latest.currentRound?.id;
+ // تتبدّل التسجيلات والسرعة، مع حد لتتابع المؤثرات أثناء الكتابة والسحب.
+ const picks={},lastAt={};
+ let previous=null,ambientTimer,enabled=false,attempt=0,currentRoom;
+ function choose(group,ids){
+   const pool=ids.filter(x=>x!==picks[group]);
+   return picks[group]=pool[Math.floor(Math.random()*pool.length)]||ids[0];
+ }
+ function fx(id,bus='effects',volume=1,delay=0,limit=0){
+   if(!latest.sound[bus]||paused||!unlocked()||stopped)return;
+   const at=ctx.currentTime,round=latest.currentRound?.id;
+   if(at-(lastAt[id]??-100)<limit)return;
+   lastAt[id]=at;
    buffer(id).then(b=>{
-     if(!paused&&!stopped&&now()-at<1250&&latest.currentRound?.id===round)play(b,id,bus,0,false,.003)
-   }).catch(()=>report(id));
+     if(stopped||paused||latest.currentRound?.id!==round||ctx.currentTime-at>1.2+delay)return;
+     const source=ctx.createBufferSource(),gain=ctx.createGain();
+     const start=Math.max(at+delay,ctx.currentTime);
+     source.buffer=b;
+     const rate=choose('speed'+id,[.94,1,1.065]);
+     source.playbackRate.value=rate;
+     source.connect(gain);gain.connect(buses[bus]);gain.gain.value=volume;
+     const entry={src:source,gain,id,round,scheduled:start};
+     players.add(entry);
+     source.onended=()=>{players.delete(entry);source.disconnect();gain.disconnect()};
+     source.start(start);
+   }).catch(()=>{if(!stopped)onError('تأكد من رفع ملف المؤثر '+path(id).split('?')[0])});
+ }
+ function backstage(){
+   ambientTimer=setTimeout(()=>{
+     if(stopped)return;
+     if(!paused&&latest&&!latest.over&&['lobby','playing'].includes(latest.phase)&&
+        ![1,2,7].includes(latest.currentRound?.kind)&&!latest.buzz.winner)
+       fx('crash','effects',.39);
+     backstage();
+   },65000+Math.random()*105000);
+ }
+ function audience(bad){
+   if(bad){
+     fx('splat','effects',.88,0,.45);
+     fx(choose('negative',['laugh','giggle','chuckle','roar','boo','whistle']),'crowd',.92,.17);
+   }else{
+     fx(choose('positive',['applause','polite','ovation']),'crowd',.95);
+   }
+ }
+ function events(s,room){
+   const q=s.currentRound,ts=now(),buzz=s.buzz.serverTimestamp,miss=q?.lastMiss?.at;
+   const before=previous;
+   previous={phase:s.phase,id:q?.id,order:JSON.stringify(room?.order),sent:room?.sent?.length||0,
+     revealed:s.revealed,over:s.over,lead:Math.sign(s.teams.a.score-s.teams.b.score)};
+   const same=before&&before.id===q?.id;
+   if(!same){
+     for(const p of players)if(p.scheduled!=null&&p.round!==q?.id){
+       if(p.scheduled>ctx.currentTime)p.src.stop();
+       else {fade(p.gain,0,.14);p.src.stop(ctx.currentTime+.16)}
+     }
+   }
+   if(!q){if(!before||before.id)fx('film','effects',.34);return}
+   if(s.phase==='intro'&&(!same||before.phase!=='intro')){
+     const left=(s.until-ts)/1000;
+     if(left>3.25)fx('close','effects',.63);
+     if(left>2.8)fx('film','effects',.22,.4);
+     if(left>.45)fx('open','effects',.68,Math.max(0,left-1.25));
+   }
+   if(same&&s.phase!=='results'){
+     if(q.kind===3&&before.order!==previous.order)fx('page','effects',.56,0,.45);
+     if(!before.revealed&&s.revealed)fx('page','effects',.85);
+     else if(previous.sent>before.sent)fx('type','effects',.48,0,1.3);
+   }
+   if(buzz&&buzz!==lastBuzz&&ts-buzz<1300)fx(choose('bell',['gong','ding']));
+   const wrong=miss&&miss!==lastMiss&&ts-miss<1400;
+   if(wrong&&!s.over)audience(true);
+   lastBuzz=buzz;lastMiss=miss;
+   if(s.phase==='results'&&lastResult!==q.id){
+     lastResult=q.id;
+     if(ts-q.finishedAt<1700){
+       const winner=q.delta.a>0||q.delta.b>0;
+       const surprise=winner&&before&&before.lead*previous.lead<0;
+       if(surprise)fx('gasp','crowd',.98);
+       if(s.over&&previous.lead)fx('ovation','crowd',1,surprise ? .72 : 0);
+       else if(winner){
+         if(surprise)fx('applause','crowd',.9,.8);
+         else if(Math.max(q.delta.a,q.delta.b)>=40)fx(choose('big',['ovation','applause']),'crowd');
+         else audience(false);
+       }else if(!wrong&&(q.delta.a<0||q.delta.b<0))audience(true);
+     }
+   }else if(s.over&&before&&!before.over&&previous.lead)fx('ovation','crowd');
  }
  function cue(s,id){
    const q=s.currentRound,ticket=++session;
@@ -107,9 +187,10 @@ function create(onError,onState=()=>{}){
      if(state.phase==='judging')fade(active.gain,.37,.25);
    }).catch(()=>{if(ticket===session){key='';retire(.32);report(id)}});
  }
- function sync(s,time){
+ function sync(s,time,room){
+   currentRoom=room;
    latest=s;now=time||Date.now;
-   if(!ctx||stopped)return;
+   if(!ctx||stopped||!enabled)return;
    mix(s);
    if(s.pausedAt){
      if(!paused){paused=true;ctx.suspend().catch(()=>{})}
@@ -128,31 +209,24 @@ function create(onError,onState=()=>{}){
    }else if(active&&['playing','judging'].includes(s.phase)){
      fade(active.gain,s.phase==='judging'?.37:1,.23);
    }
-   const buzz=s.buzz.serverTimestamp,miss=q?.lastMiss?.at;
-   if(buzz&&buzz!==lastBuzz&&now()-buzz<1300)fx('ding','effects');
-   if(miss&&miss!==lastMiss&&now()-miss<1500)fx('laugh','crowd');
-   lastBuzz=buzz;lastMiss=miss;
-   if(s.phase==='results'&&q&&lastResult!==q.id){
-     lastResult=q.id;
-     if(now()-q.finishedAt<1700){
-       if(q.delta.a>0||q.delta.b>0||id==='victory')fx('applause','crowd');
-       else if(!miss&&(q.delta.a<0||q.delta.b<0))fx('laugh','crowd');
-     }
-   }
+   events(s,room);
  }
- async function enable(s,time){
+ async function enable(s,time,room){
+   const turn=++attempt;
    try{
-     init();fail='';paused=false;latest=s;now=time||Date.now;
+     init();fail='';latest=s;currentRoom=room;now=time||Date.now;
      if(ctx.state!=='running')await ctx.resume();
-     if(stopped)return false;
-     for(const a of short)warm(a);
-     if(active&&active.id==='fog'&&latest.phase==='playing')key='';
-     sync(latest,now);return !fail;
+     if(stopped||turn!==attempt)return unlocked();
+     enabled=true;paused=false;
+     if(!ambientTimer)backstage();
+     sync(latest,now,currentRoom);
+     for(const id of [...short,...foley])warm(id);
+     return !fail;
    }catch(e){onError('اضغط تفعيل الصوت على شاشة العرض بعد السماح بالصوت في المتصفح');return false}
  }
  function suspend(){if(ctx&&!stopped){paused=true;ctx.suspend().catch(()=>{})}}
  function close(){
-   stopped=true;session++;
+   stopped=true;session++;clearTimeout(ambientTimer);
    if(ctx){for(const p of players)try{p.src.stop()}catch(e){}ctx.close().catch(()=>{})}
    cache.clear()
  }
