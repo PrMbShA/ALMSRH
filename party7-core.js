@@ -1,7 +1,7 @@
 /* المنطق المستقل عن العرض والنقل. الهوست وحده يغيّر حالة الغرفة. */
 (function(scope){
 'use strict';
-const kinds=['','الجرس السريع','وش شفت؟','الترتيب','التوافق','الاختلاف','تخمين المعنى','الصورة المغبشة'];
+const kinds=['','الجرس السريع','وش شفت؟','الترتيب','التوافق','الاختلاف','تخمين المعنى','الصورة المغبشة','في رأس الهوست'];
 const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
 const clean=(s,n=18)=>typeof s==='string'?s.replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,'').trim().replace(/\s+/g,' ').slice(0,n):'';
 const team=name=>({name,score:0,flipUsed:false});
@@ -80,6 +80,15 @@ function receive(r,m,msg,now=Date.now()){
  if(!q||msg.round!==q.id)return 'تغيّر السؤال';
  if(s.pausedAt||s.phase!=='playing'||!active(r,m.id))return 'المشاركة غير مفتوحة الآن';
  const k=q.kind;
+ if(k===8){
+ const t=m.team,v=clean(msg.text,60);
+ if(s.bossLock[t]!==m.id)return 'للريّس فقط';
+ if(msg.action==='object'&&q.open){q.dispute=t}
+ else if(msg.action==='answer'&&q.lock&&!q.tries[t]&&normalize(v)){
+ r.mind[t]=v;q.tries[t]=1;
+ }else return 'التوقع مقفل';
+ touch(r);return '';
+ }
  if(k===1&&msg.action==='buzz'){
    const b=s.buzz;
    if(b.winner||b.tried.includes(m.team)||(b.lockedTo&&b.lockedTo!==m.team))return 'الجرس مقفل';
@@ -120,6 +129,7 @@ function finish(s,result,now){
 // حزمة محلية تعمل من GitHub Pages. الصور تُحدد برقم الخانة في اللوحة.
 const bank=globalThis.MasrahQuestions;
 if(!bank||bank.length!==8||bank.slice(1).some(g=>g.length!==111))throw Error("questions33.js");
+bank.push([["شاورما دجاج أو لحم؟", "", 30, null, 1, "مسرح 30"], ["فريقك يفوز بالدوري أو المنتخب بكأس آسيا؟", "", 30, null, 1, "مسرح 30"], ["تعيش بدون قهوة أو بدون شاي؟", "", 30, null, 1, "مسرح 30"], ["تختار الطيران أو الاختفاء؟", "", 30, null, 1, "مسرح 30"], ["تسافر للماضي أو المستقبل؟", "", 30, null, 1, "مسرح 30"], ["تمسح إنستغرام أو يوتيوب؟", "", 30, null, 1, "مسرح 30"], ["البر ولا البحر؟", "", 30, null, 1, "مسرح 30"], ["تواجه فلفول أو تلعب ضد الدكتور مخ؟", "", 30, null, 1, "مسرح 30"], ["أول قطعة تاخذها من صحن المشويات؟", "", 30, null, 1, "مسرح 30"], ["وش لون السيارة اللي مستحيل تشتريها؟", "", 30, null, 1, "مسرح 30"], ["تختار حارس أو مهاجم يسدد آخر بلنتي؟", "", 30, null, 1, "مسرح 30"], ["تنقذ العم بروجكتر أو مستر سكوب؟", "", 30, null, 1, "مسرح 30"], ["تعيش سنة بدون مكيف أو بدون إنترنت؟", "", 30, null, 1, "مسرح 30"], ["تختار بيت على البحر أو فوق جبل؟", "", 30, null, 1, "مسرح 30"], ["فشار مالح أو كراميل؟", "", 30, null, 1, "مسرح 30"], ["تفضل تفوز بالحظ أو تتعادل بجدارة؟", "", 30, null, 1, "مسرح 30"], ["تختار ذاكرة قوية أو سرعة بديهة؟", "", 30, null, 1, "مسرح 30"], ["تختار رحلة للقمر أو قاع المحيط؟", "", 30, null, 1, "مسرح 30"], ["بيتزا بالأناناس أو بدون؟", "", 30, null, 1, "مسرح 30"], ["تنام بدري أو تسهر للفجر؟", "", 30, null, 1, "مسرح 30"], ["تبدّل صوتك بصوت الميكروفون أو شكلك بفلفول؟", "", 30, null, 1, "مسرح 30"], ["تحذف الشتاء أو الصيف؟", "", 30, null, 1, "مسرح 30"], ["مين من الموجودين بيضيع حتى مع الخرائط؟", "", 30, null, 2, "مسرح 30"], ["مين أول واحد يضحك في موقف جدي؟", "", 30, null, 2, "مسرح 30"], ["مين تعطيه مفتاح خزنة المسرح؟", "", 30, null, 2, "مسرح 30"], ["مين ممكن يخسر مسابقة عن نفسه؟", "", 30, null, 2, "مسرح 30"], ["مين من الموجودين يطلب أكل بعد العشاء مباشرة؟", "", 30, null, 2, "مسرح 30"], ["مين يبيع الفريق مقابل وجبة؟", "", 30, null, 2, "مسرح 30"], ["مين يصلح يعلّق على سباق سلاحف؟", "", 30, null, 2, "مسرح 30"], ["مين يقول خمس دقايق وهو توه صاحي؟", "", 30, null, 2, "مسرح 30"], ["مين لو صار حكم يطرد الفريقين؟", "", 30, null, 2, "مسرح 30"], ["مين يقدر يقنعك إن الطماطم زرقاء؟", "", 30, null, 2, "مسرح 30"], ["مين تتوقع ينسى اسمه لحظة ضغط الجرس؟", "", 30, null, 2, "مسرح 30"], ["مين ممكن يفاوض البقال على سعر علك؟", "", 30, null, 2, "مسرح 30"], ["مين يحتاج حكم فيديو لكل سالفة؟", "", 30, null, 2, "مسرح 30"], ["مين بيشتري تذكرة لحفلة هو منظمها؟", "", 30, null, 2, "مسرح 30"], ["مين أكثر واحد بيسوي نفسه فاهم السؤال؟", "", 30, null, 2, "مسرح 30"], ["مين يفتح مطعم وما يعرف يطبخ؟", "", 30, null, 2, "مسرح 30"], ["مين ينام في أول عشر دقايق من فيلم اختاره بنفسه؟", "", 30, null, 2, "مسرح 30"], ["مين من الموجودين يخترع عذر لو فاز؟", "", 30, null, 2, "مسرح 30"], ["مين يخاف من صوت الإشعار في جواله؟", "", 30, null, 2, "مسرح 30"], ["مين تختاره سفير الأرض عند الفضائيين؟", "", 30, null, 2, "مسرح 30"], ["مين يتوه في بيته لو انطفى النور؟", "", 30, null, 2, "مسرح 30"], ["مين لو مسك المسرح يغير اسمه على طول؟", "", 30, null, 2, "مسرح 30"], ["اذكر لاعبًا أرجنتينيًا.", "", 30, null, 3, "مسرح 30"], ["اذكر لاعبًا برازيليًا غير نيمار ورونالدو ورونالدينيو.", "", 30, null, 3, "مسرح 30"], ["اذكر لاعبًا مشهورًا بقصة شعر غريبة.", "", 30, null, 3, "مسرح 30"], ["اذكر لاعبًا كان مستقبله واعدًا ولم يصل إلى التوقعات.", "", 30, null, 3, "مسرح 30"], ["اذكر لاعبًا تتوقع أن يكون مدربًا سيئًا.", "", 30, null, 3, "مسرح 30"], ["اذكر لاعبًا لو كان شريرًا في فيلم سينمائي سيناسب الدور.", "", 30, null, 3, "مسرح 30"], ["اذكر ناديًا لا تتمنى اللعب معه.", "", 30, null, 3, "مسرح 30"], ["اذكر لاعبًا مشهورًا تعتقد أنه مبالغ في تقديره.", "", 30, null, 3, "مسرح 30"], ["اذكر لاعبًا تختاره ليمثلك في ركلة جزاء مصيرية.", "", 30, null, 3, "مسرح 30"], ["اذكر لاعبًا اعتزل وتتمنى عودته.", "", 30, null, 3, "مسرح 30"], ["اذكر لاعبًا تتمنى ألا يسدد الركلة الحرة لفريقك.", "", 30, null, 3, "مسرح 30"], ["اذكر شخصية شريرة تستحق مسلسلًا خاصًا بها.", "", 30, null, 3, "مسرح 30"], ["اذكر أكلة لا تستحق شهرتها.", "", 30, null, 3, "مسرح 30"], ["اذكر شيئًا تشتريه ثم تندم عليه.", "", 30, null, 3, "مسرح 30"], ["اذكر شيئًا يستفزك بدون سبب واضح.", "", 30, null, 3, "مسرح 30"], ["اذكر تطبيقًا يمكنك حذفه للأبد.", "", 30, null, 3, "مسرح 30"], ["اذكر أكلة لا يمكن أن تأكلها حتى لو كنت جائعًا.", "", 30, null, 3, "مسرح 30"], ["اذكر أسوأ عذر للتأخر عن موعد.", "", 30, null, 3, "مسرح 30"], ["اذكر شيئًا لو أصبح مجانيًا للجميع ستحدث فوضى.", "", 30, null, 3, "مسرح 30"], ["اذكر شيئًا لا تتمنى استعارته من صديق.", "", 30, null, 3, "مسرح 30"], ["اذكر دولة تختار العيش فيها لمدة سنة.", "", 30, null, 3, "مسرح 30"], ["اذكر شيئًا يضيّع وقتك دون أن تشعر.", "", 30, null, 3, "مسرح 30"], ["اذكر كلمة تستخدمها أكثر من اللازم.", "", 30, null, 3, "مسرح 30"], ["اذكر شخصية لا تتمنى أن تكون جارًا لك.", "", 30, null, 4, "مسرح 30"], ["اذكر فيلمًا مشهورًا لم يعجبك.", "", 30, null, 4, "مسرح 30"], ["اذكر ممثلًا يصلح أن يكون زعيم عصابة.", "", 30, null, 4, "مسرح 30"], ["اذكر شخصية سينمائية تختارها لإنقاذك.", "", 30, null, 4, "مسرح 30"], ["اذكر شخصية كرتونية مستحيل تثق فيها.", "", 30, null, 4, "مسرح 30"], ["اذكر شخصية مشهورة تعتقد أنها غبية.", "", 30, null, 4, "مسرح 30"], ["اذكر لعبة مستحيل تنهيها مرة ثانية.", "", 30, null, 4, "مسرح 30"], ["اذكر شخصية من لعبة تختارها لتكون صديقك.", "", 30, null, 4, "مسرح 30"], ["اذكر فيلمًا لا تتمنى أن تعيش داخل عالمه.", "", 30, null, 4, "مسرح 30"], ["أي شخصية من شخصيات المسرح تتوقع أنها أكثر شخصية كاذبة؟", "", 30, null, 4, "مسرح 30"], ["من الشخصية التي تختارها لتكون محاميك؟", "", 30, null, 4, "مسرح 30"], ["من الشخصية التي لا تثق بها مع أموالك؟", "", 30, null, 4, "مسرح 30"], ["أي شخصية تتوقع أنها ستصبح مليونيرة؟", "", 30, null, 4, "مسرح 30"], ["أي شخصية تستحق الطرد من المسرح؟", "", 30, null, 4, "مسرح 30"], ["أي شخصية ستكون أسوأ لاعب في الجرس السريع؟", "", 30, null, 4, "مسرح 30"], ["من تتوقع أنه سرق فشار الجمهور؟", "", 30, null, 4, "مسرح 30"], ["أي شخصية تختارها لتصبح الهوست بدلًا منك؟", "", 30, null, 4, "مسرح 30"], ["من الشخصية التي ستتسبب في تدمير المسرح بالخطأ؟", "", 30, null, 4, "مسرح 30"], ["لو كانت البطاطس تتكلم، ما أول كلمة ستقولها؟", "", 30, null, 4, "مسرح 30"], ["لو أصبحت حيوانًا لمدة يوم، ماذا ستختار؟", "", 30, null, 4, "مسرح 30"], ["اذكر شيئًا غريبًا ممكن تحمله داخل جيبك.", "", 30, null, 4, "مسرح 30"], ["اذكر أسوأ شيء يمكن أن تجده داخل علبة فشار.", "", 30, null, 4, "مسرح 30"], ["اذكر حيوانًا لا تتمنى أن يكون بحجم سيارة.", "", 30, null, 5, "مسرح 30"], ["لو اختفت جميع الألوان ما عدا لون واحد، ماذا ستختار؟", "", 30, null, 5, "مسرح 30"], ["اذكر شيئًا سيكون مرعبًا لو بدأ فجأة يتكلم.", "", 30, null, 5, "مسرح 30"], ["لو فتحت مطعمًا فاشلًا عمدًا، ما الطبق الرئيسي؟", "", 30, null, 5, "مسرح 30"], ["اذكر شيئًا لا تتمنى أن يسقط عليك من السماء.", "", 30, null, 5, "مسرح 30"], ["لو اضطررت لاستبدال يدك بشيء من المطبخ، ماذا تختار؟", "", 30, null, 5, "مسرح 30"], ["اذكر أسوأ هدية يمكن أن تقدمها في مناسبة.", "", 30, null, 5, "مسرح 30"], ["لو كانت الثلاجة تستطيع الاحتفاظ بشيء واحد فقط، ماذا تختار؟", "", 30, null, 5, "مسرح 30"], ["لو اختفى شيء واحد من العالم للأبد، ماذا تختار؟", "", 30, null, 5, "مسرح 30"], ["اذكر شيئًا تتوقع أن الفضائيين لن يفهموه عن البشر.", "", 30, null, 5, "مسرح 30"], ["لو دخل لص إلى منزلك وطلب شيئًا غير المال، ماذا تتوقع أن يطلب؟", "", 30, null, 5, "مسرح 30"], ["لو أصبحت طعامًا لمدة يوم، ماذا تختار؟", "", 30, null, 5, "مسرح 30"], ["اذكر مهنة لا تتمنى أن يقوم بها قرد.", "", 30, null, 5, "مسرح 30"], ["لو كنت شبحًا، أين تختار أن تسكن؟", "", 30, null, 5, "مسرح 30"], ["لو لك حق تمنع صوت واحد في العالم وش تمنع؟", "", 30, null, 5, "مسرح 30"], ["وش أول شيء تشتريه لو صرت بحجم نملة؟", "", 30, null, 5, "مسرح 30"], ["أي اختراع حديث بتاخذه معك للعصر الحجري؟", "", 30, null, 5, "مسرح 30"], ["وش أغرب شيء ممكن يطلع من قبعة ساحر مبتدئ؟", "", 30, null, 5, "مسرح 30"], ["وش تسمي كوكب اكتشفته بالصدفة؟", "", 30, null, 5, "مسرح 30"], ["أي معلم عالمي تنقله لحارتكم؟", "", 30, null, 5, "مسرح 30"], ["لو تقدر تسأل حيوان عن سر واحد، أي حيوان تختار؟", "", 30, null, 5, "مسرح 30"], ["وش تحط بدل الشمعة فوق كيكة فلفول؟", "", 30, null, 5, "مسرح 30"]]);
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function candidates(r,k){
  const d=r.party7State.difficulty;
@@ -137,7 +147,7 @@ function draw(r,k,preferred){
  if(preferred?.length)available=preferred;
  const index=shuffle(available)[0], [prompt,key,value,art,level,source,example]=bank[k][index];
  const q=s.currentRound={number,id:uid(),kind:k,index,level,questionId:k+'-'+index,startedAt:null,pausedMs:0,finishedAt:null,players:[],value:value||0,duration:k===2?(8-level)*1000:0,tries:{a:0,b:0},cool:{a:0,b:0},delta:{a:0,b:0},marks:{}};
- r.card={prompt,key,art,source,example};r.answers={};r.queue=[];r.order={a:[],b:[]};
+ delete r.mind;r.card={prompt,key,art,source,example};r.answers={};r.queue=[];r.order={a:[],b:[]};
  if(k===3){
    const sorted=key.split('|'),items=shuffle([...sorted]);
    if(items.join('|')===key)items.reverse();
@@ -172,7 +182,7 @@ const visual=k=>[2,6,7].includes(k);
 const hasScreen=r=>r.members.some(m=>m.role==='display'&&m.online);
 function missing(r,k){
  const players=roster(r).filter(m=>m.online);
- if(!players.length)return 'بانتظار دخول اللاعبين';
+ if(k===8&&!['a','b'].every(t=>players.some(m=>m.team===t&&m.role==='boss')))return 'نحتاج ريّسين';if(!players.length)return 'بانتظار دخول اللاعبين';
  if(visual(k)&&!hasScreen(r))return 'بانتظار اتصال شاشة العرض';
  if(k!==1&&!together(k)){
    for(const t of ['a','b'])if(players.some(m=>m.team===t)&&!players.some(m=>m.team===t&&m.role==='boss'))
@@ -183,7 +193,7 @@ function missing(r,k){
 function next(r,now){
  const history=r.history||(r.history=[]);
  // ثلاث نسخ من كل فقرة تسمح بالتكرار، مع استبعاد الرابعة المتتالية.
- let pool=[1,2,3,4,5,6,7].filter(k=>!missing(r,k));
+ let pool=[1,2,3,4,5,6,7,8].filter(k=>!missing(r,k));
  if(!pool.length)return false;
  // استنفد جميع الأسئلة المتاحة قبل إعادة أي سؤال، حتى لو تغيّر عدد الأجهزة.
  const fresh=pool.filter(k=>candidates(r,k).some(i=>!r.used?.[k]?.includes(i)));
@@ -223,7 +233,7 @@ function begin(r,now){
  q.startedAt=now;s.phase='playing';s.until=0;s.hold='';
 }
 function pause(s,now){s.pausedAt=now}
-function resume(s,now){
+function resume(s,now){if(s.currentRound?.show)s.currentRound.show+=now-s.pausedAt;
  const duration=now-s.pausedAt;
  if(s.until)s.until+=duration;
  else if(s.currentRound?.startedAt&&!s.currentRound.finishedAt)s.currentRound.pausedMs+=duration;
@@ -233,6 +243,12 @@ function resume(s,now){
 function advance(r,now=Date.now()){
  const s=r.party7State,k=s.currentRound?.kind;
  if(s.over||!k)return false;
+ const q=s.currentRound;
+ if(k===8&&s.phase==='playing'&&q.show&&!q.open&&!s.pausedAt&&now>=q.show+4100){
+ q.open=r.mind.key;
+ for(const t of ['a','b'])q.marks[t]=normalize(q.open)===normalize(q.showcase[t]);
+ touch(r);return true;
+ }
  const reason=s.phase==='results'?missing(r,1):s.phase==='intro'?missing(r,k):
    (visual(k)&&!hasScreen(r)?'بانتظار اتصال شاشة العرض':'');
  if(s.pausedAt&&!s.hold)return false;
@@ -250,6 +266,20 @@ function advance(r,now=Date.now()){
 }
 function control(r,action,arg,now=Date.now()){
  const s=r.party7State,q=s.currentRound,k=q?.kind;
+ if(action.startsWith('mind')){
+ if(k!==8||s.phase!=='playing'||s.pausedAt||arg?.id!==q.id)return 'انتهى الدور';
+ const v=clean(arg.v,60);
+ if(action==='mindLock'&&!q.lock&&normalize(v)){r.mind={key:v};q.lock=true}
+ else if(action==='mindShow'&&!q.show&&r.mind?.a&&r.mind.b){q.show=now;q.showcase={a:r.mind.a,b:r.mind.b}}
+ else if(action==='mindFlip'&&q.open&&['a','b'].includes(v))q.marks[v]=!q.marks[v];
+ else if(action==='mindVoid'){finish(s,'أُلغي السؤال بلا نقاط',now)}
+ else if(action==='mindPay'&&q.open){
+ for(const t of ['a','b'])award(s,t,q.marks[t]?30:-5);
+ const lines=[['الهوست اختار العنف اليوم!','حتى العم بروجكتر مصدوم!','يرجى إعادة تشغيل مخ الهوست'],['هل بينكم اتفاق سرّي؟','كيف توقعتها؟','تم اختراق عقل الهوست!'],['مخك سهل القراءة يا هوست!','الجميع دخل رأس الهوست!']][+q.marks.a + +q.marks.b];
+ r.card.key=q.open;finish(s,shuffle(lines)[0],now);
+ }else return 'تحقق من الإجابة ومرحلة الكشف';
+ touch(r);return '';
+ }
  if(action==='encore'){
    if(s.stage?.crowd===false||s.stage?.calm||s.pausedAt||s.phase==='intro'||(s.phase==='playing'&&visual(k)))return 'انتظر انتهاء المشهد أو فعّل حركة الجمهور';
    if(s.encore&&now-s.encore.at<3300)return 'المقلب شغّال الحين';
@@ -286,7 +316,7 @@ function control(r,action,arg,now=Date.now()){
    const count=options.count==null||options.count===''?s.limit:options.count;
    const d=options.difficulty??s.difficulty??0;
    if(!Number.isInteger(d)||d<0||d>5)return 'مستوى غير صالح';
-   if(!Number.isInteger(count)||count<0||count>777)return 'عدد الأسئلة غير صالح';
+   if(!Number.isInteger(count)||count<0||count>888)return 'عدد الأسئلة غير صالح';
    s.difficulty=d;
    if(!next(r,now))return 'دخّل مشارك واحد على الأقل';
    s.limit=count;

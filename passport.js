@@ -6,7 +6,7 @@ const seat=read(session,null,sessionStorage),who=seat?.id||'',name=seat?.name||'
 const key=k=>who?base+who+':'+k:k;
 const account=n=>base+'login:'+n.trim().normalize('NFKC').toLowerCase();
 const get=()=>read(key('p7-history'),{});
-const valid=id=>/^[1-7]-(?:0|[1-9]\d?|10\d|110)$/.test(id);
+const valid=id=>/^[1-8]-(?:0|[1-9]\d?|10\d|110)$/.test(id);
 let warned=false;
 function write(k,v){
  try{localStorage.setItem(k,JSON.stringify(v))}
@@ -52,7 +52,7 @@ function open(){
  const remote=mode==='cloud'||mode==='signup',active=mode==='me',restore=mode==='restore',create=mode==='create'||mode==='signup';
  const titles={cloud:'دخول سحابي',signup:'حساب سحابي جديد',login:'دخول محلي',create:'بطاقة محلية جديدة',restore:'استرجاع السجل',me:'بطاقتي'};
  dialog.innerHTML='<button type="button" class="pass-x" aria-label="إغلاق">×</button><div class="pass-star">★　مسرح 30　★</div><h2>'+titles[mode]+'</h2>'+
- (active?'<strong id="pass-name"></strong><div class="pass-stats"><span>تحدي المسرح<b>'+seen().length+' / 777</b>سؤال</span><span>توب 30<b>'+read(key('v2used'),[]).length+'</b>فئة</span></div>':'')+
+ (active?'<strong id="pass-name"></strong><div class="pass-stats"><span>تحدي المسرح<b>'+seen().length+' / 888</b>سؤال</span><span>توب 30<b>'+read(key('v2used'),[]).length+'</b>فئة</span></div>':'')+
  (active&&seat.uid?'<p data-cloud-status></p><button data-page="sync">مزامنة الآن</button>':'')+
  (active&&seat.uid?'':'<form><label '+(active||restore?'hidden':'')+'>الاسم الشخصي<input id="pass-user" maxlength="18" autocomplete="username" placeholder="مثلاً محمد" '+(active||restore?'':'required')+'></label>'+
  (restore?'<label>نسخة سجل اللعب<input id="pass-file" type="file" accept=".json" required></label>':'')+

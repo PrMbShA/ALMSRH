@@ -24,7 +24,7 @@ async function connect(){
 }
 function clean(data){
  const safe={party:{},top:{},version:1};
- for(const [k,t] of Object.entries(data?.party||{}))if(/^[1-7]-(?:0|[1-9]\d?|10\d|110)$/.test(k)&&Number.isSafeInteger(t)&&t>0)safe.party[k]=t;
+ for(const [k,t] of Object.entries(data?.party||{}))if(/^[1-8]-(?:0|[1-9]\d?|10\d|110)$/.test(k)&&Number.isSafeInteger(t)&&t>0)safe.party[k]=t;
  for(const [k,t] of Object.entries(data?.top||{}))if(k.includes('#')&&k.length<700&&Number.isSafeInteger(t)&&t>0)safe.top[k]=t;
  return safe
 }

@@ -1,7 +1,7 @@
 // مسرح 30 • مشغل العرض. لا ننشئ سياقًا صوتيًا على أجهزة التحكم أو اللاعبين.
 (function(){
 'use strict';
-const games=['','bell','recall','race','together','opposite','detective','fog'];
+const games=['','bell','recall','race','together','opposite','detective','fog','detective'];
 const loops=new Set(['lobby',...games.slice(1,7)]);
 const channels=['music','effects','crowd'];
 const short=new Set(['curtain','ding','laugh','applause','loss']);
@@ -125,7 +125,7 @@ function create(onError,onState=()=>{}){
  function events(s,room){
    const q=s.currentRound,ts=now(),buzz=s.buzz.serverTimestamp,miss=q?.lastMiss?.at;
    const before=previous;
-   previous={phase:s.phase,id:q?.id,order:JSON.stringify(room?.order),sent:room?.sent?.length||0,
+   previous={show:q?.show,open:q?.open,phase:s.phase,id:q?.id,order:JSON.stringify(room?.order),sent:room?.sent?.length||0,
      revealed:s.revealed,over:s.over,lead:Math.sign(s.teams.a.score-s.teams.b.score)};
    const same=before&&before.id===q?.id;
    if(!same){
@@ -142,6 +142,7 @@ function create(onError,onState=()=>{}){
      if(left>.45)fx('open','effects',.68,Math.max(0,left-1.25));
    }
    if(same&&s.phase!=='results'){
+     if(q.kind===8&&q.show&&!before.show){fx('page','effects',.7);fx('page','effects',.7,.6);fx('film','effects',.25,1)}if(q.kind===8&&q.open&&!before.open)fx('gasp','crowd',.74);
      if(q.kind===3&&before.order!==previous.order)fx('page','effects',.56,0,.45);
      if(!before.revealed&&s.revealed)fx('page','effects',.85);
      else if(previous.sent>before.sent)fx('type','effects',.48,0,1.3);

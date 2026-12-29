@@ -144,7 +144,7 @@ window.LivingStage=(()=>{
    const oldTitle=heading?.querySelector('.level');
    const activePlay=!s.pausedAt&&['playing','judging'].includes(s.phase);
    if(strip&&heading){
-     if(activePlay)strip.children[1].textContent=s.buzz?.lockedTo&&!s.buzz?.winner?'فرصة سرقة':taglines[k];
+     if(activePlay)strip.children[1].textContent=s.buzz?.lockedTo&&!s.buzz?.winner?'فرصة سرقة':taglines[k]||'توقّع جواب الهوست';
      const badge=strip.children[1];badge.className='ls-caption';
      if(oldTitle){oldTitle.remove();strip.firstElementChild.append('  •  ',oldTitle)}
      strip.insertBefore(heading,strip.children[1]);
@@ -157,7 +157,7 @@ window.LivingStage=(()=>{
      standby.querySelector('small').textContent='دعوة لحضور العرض';
      content.append(standby,root.querySelector('.audience .lists'));root.querySelector('.audience').remove();
    }else if(s.phase==='intro'&&!s.pausedAt){
-     const sign=document.createElement('div');sign.className='ls-warning';sign.textContent=warnings[k];content.append(sign);
+     const sign=document.createElement('div');sign.className='ls-warning';sign.textContent=warnings[k]||'الدكتور مخ • ممنوع الكلام!';content.append(sign);
    }
    if(activePlay&&(k===2||k===7)){
      const media=board.querySelector('#memory,#mist');

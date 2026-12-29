@@ -31,19 +31,19 @@ function paint(html,cls=''){
 let limitDraft=null,difficultyDraft=null;
 function limitField(value){
  return `<label class="round-limit">عدد أسئلة المباراة
- <input id="limit" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="1 – 777" value="${esc(value||'')}" list="round-presets" aria-describedby="limit-hint">
- <datalist id="round-presets">${[5,10,15,20,21,25,30,40,50,70,105,111,154,161,210,333,555,777].map(n=>'<option value="'+n+'"></option>').join('')}</datalist>
- <small id="limit-hint">اكتب من ١ إلى ٧٧٧ أو اتركه فارغًا لإنهاء المباراة يدويًا.</small></label>
+ <input id="limit" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="1 – 888" value="${esc(value||'')}" list="round-presets" aria-describedby="limit-hint">
+ <datalist id="round-presets">${[5,10,15,20,21,25,30,40,50,70,105,111,154,161,210,333,555,888].map(n=>'<option value="'+n+'"></option>').join('')}</datalist>
+ <small id="limit-hint">اكتب من ١ إلى ٨٨٨ أو اتركه فارغًا لإنهاء المباراة يدويًا.</small></label>
  <label class="round-limit">صعوبة الأسئلة
- <select id="difficulty">${levels.map((l,i)=>'<option value="'+i+'" '+(i===(difficultyDraft??room?.party7State?.difficulty??0)?'selected':'')+'>'+l+' · '+[777,161,154,154,154,154][i]+' سؤالًا</option>').join('')}</select>
+ <select id="difficulty">${levels.map((l,i)=>'<option value="'+i+'" '+(i===(difficultyDraft??room?.party7State?.difficulty??0)?'selected':'')+'>'+l+' · '+[888,183,176,177,176,176][i]+' سؤالًا</option>').join('')}</select>
  <small>تبدأ الإعادة بعد نفاد الأسئلة المتاحة للمستوى والأدوار المتصلة.</small></label>`;
 }
 function readLimit(){
  const field=$('limit'),raw=field.value.trim();
  if(!raw)return 0;
  const value=Number(digits(raw));
- if(!/^[0-9٠-٩۰-۹]+$/.test(raw)||value<1||value>777){
-   say('اختر عددًا صحيحًا من ١ إلى ٧٧٧ أو اترك الحقل فارغًا');
+ if(!/^[0-9٠-٩۰-۹]+$/.test(raw)||value<1||value>888){
+   say('اختر عددًا صحيحًا من ١ إلى ٨٨٨ أو اترك الحقل فارغًا');
    field.focus();return null;
  }
  return value;
@@ -69,7 +69,7 @@ function home(){
  ${button('display','دخول شاشة العرض','pale','',file)}
  <p class="help">الريّس يحجز دوره بعد اختيار الفريق.</p>
  </form>`)}
- </div><p class="guide">٧ فقرات • ٧٧٧ سؤالًا • ٥ مستويات صعوبة</p>${foot()}`,'welcome');
+ </div><p class="guide">٨ فقرات • ٨٨٨ سؤالًا • ٥ مستويات صعوبة</p>${foot()}`,'welcome');
 }
 function waiting(message,failed=false){
  paint(`${intro()}${card(`<h2>${failed?'تعذّر الدخول':'نتصل بالغرفة'}</h2><div class="code">${esc(code)}</div><p>${esc(message)}</p>
@@ -162,6 +162,21 @@ function teamReport(s,q){
    return `<div class="team-${t}">${esc(s.teams[t].name)} <bdi>${n>0?'+':''}${n}</bdi></div>`;
  }).join('')}</div>`;
 }
+rules.push('الدكتور مخ يختبركم! الهوست يقفل جوابه وكل ريّس يتوقعه سرًا. ممنوع الكلام.')
+prizes.push('تطابق +30 • خطأ −5')
+function mindBoard(s,q,c){
+ const seat=t=>`<div class="mh-seat team-${t}"><small>${esc(s.teams[t].name)}</small><strong id="mh-${t}">${q.tries[t]?'مختوم ✓':'…'}</strong></div>`
+ return `<section class="mh-box ${s.stage?.calm?'mh-still':''}"><h3>${esc(c.prompt)}</h3><div class="mh-row">${seat('a')}<div class="mh-machine">${s.stage?.actors===false?'':`<svg viewBox="0 0 160 108" width="100%" aria-label="الدكتور مخ" stroke="#321c18" stroke-width="4" fill="#f59686"><path fill="#9cc6b9" d="M20 92V59a60 55 0 0 1 120 0v33Z"/><g class="mh-doc"><path d="M80 24Q55 6 44 32Q22 35 35 62Q28 85 60 83Q80 95 97 83Q135 88 125 62Q141 35 114 31Q103 8 80 24Z"/><path fill="none" d="M80 24v15m-36-7q22-2 13 10m57-11q-21 1-10 11M69 73q11 12 22-2"/><g fill="#fff5ce"><circle cx="60" cy="55" r="16"/><circle cx="100" cy="55" r="16"/></g><path d="M76 54h8M64 49v12m32-12v12" stroke-width="7"/></g><rect x="13" y="88" width="134" height="16" rx="6" fill="#bd7836"/><path stroke="#ffe490" stroke-dasharray="8 7" d="M41 96h79"/></svg>`}</div>${seat('b')}</div>
+ <b id="mh-status">${q.open?'الهوست اختار «'+esc(q.open)+'»':q.show?'نفتح الأظرف…':!q.lock?'الهوست يكتب سرّه…':q.tries.a&&q.tries.b?'جاهزين للكشف!':'توقّعوا وش في راسه'}</b>
+ ${q.dispute?'<small>اعتراض من '+esc(s.teams[q.dispute].name)+' • بانتظار حكم الهوست</small>':''}</section>`
+}
+function mindTick(q,s){
+ if(!q.show||!$('mh-a'))return;
+ const dt=(s.pausedAt||net?.time?.()||Date.now())-q.show;
+ for(const t of ['a','b'])if(q.open||dt>=(t==='a'?0:600))$('mh-'+t).textContent=q.showcase[t];
+ if(!q.open&&dt>=1100)$('mh-status').textContent=Math.max(1,Math.ceil((4100-dt)/1000));
+}
+
 function board(){
  const s=room.party7State,q=s.currentRound,k=q?.kind,b=s.buzz,c=room.card;
  const screen=role==='display',host=role==='host';
@@ -180,7 +195,7 @@ function board(){
      else if(q.winner||q.delta[me.team]<0)main+='<div class="splat">'+art([8,8,8])+'</div><p>هاردلك!</p>';
    }
    if(!s.over)main+=countdown(s);
- }else{
+ }else if(k===8)main=mindBoard(s,q,c);else{
    // شاشة العرض لها سجل اتصال مثل اللاعبين. تحديد الدور هو الذي يختار محتوى الشاشة.
    if(screen&&k===2)main=`<div id="memory" class="stripart">${photo(k,c.art)}</div>`;
    if(screen&&k===6)main=`<div class="rebus" dir="ltr">${c.art.map((g,i)=>`<button type="button" class="ls-symbol" data-index="${i}" aria-label="تكبير الرمز ${i+1}">${puzzle([g])}</button>`).join('')}</div>`;
@@ -222,7 +237,12 @@ function controls(){
    ui=`${limitField(limitDraft??s.limit)}<p>كل فقرة تبدأ تلقائيًا بعد النتيجة.</p>${button('start','ابدأ المباراة','red wide','',!P7.roster(room).some(m=>m.online))}${warns.map(w=>'<p class="help">'+esc(w)+'</p>').join('')}`;
  }else{
    if(live&&!s.pausedAt){
-     if(P7.together(k)){
+     if(k===8){
+       if(!q.lock)ui+='<label>جوابك السرّي<input id="reply" maxlength="60" autocomplete="off" value="'+esc(draft)+'"></label>'+button('mindLock','ختم الجواب نهائيًا','gold wide');
+       else if(!q.show)ui+=button('mindShow','افتح الأظرف','gold wide','',!q.tries.a||!q.tries.b);
+       else if(q.open)ui+='<p>اضغط لتصحيح الحكم قبل الاعتماد</p>'+['a','b'].map(t=>button('mindFlip',esc(s.teams[t].name)+(q.marks[t]?' +30':' −5'),q.marks[t]?'green':'red',t)).join('')+button('mindPay','اعتماد الحكم والنقاط','gold wide');
+       ui+=button('mindVoid','إلغاء بلا نقاط','pale')
+     }else if(P7.together(k)){
        if(!s.revealed)ui+=`<div class="private"><small>خاص بالهوست</small>${lists(false,true)}</div>${button('reveal','كشف الإجابات للفريقين','gold wide','',!P7.ready(room))}`;
        else ui+=`<p class="help">اضغط على حكم الفريق لتغييره قبل الاعتماد</p><div class="line">${Object.keys(q.marks).map(t=>button('toggle',esc(s.teams[t].name)+(q.marks[t]?' ✓ +40':' ✕ −20'),q.marks[t]?'green':'red',t)).join('')}</div>${button('approve','اعتماد النقاط','gold wide')}`;
      }else if(k===3)ui+='<p>أول ترتيب صحيح يفوز تلقائيًا</p>';
@@ -253,10 +273,12 @@ function myPanel(){
    input=button('buzz',mine?'جاوب!':disabled?'مقفول':'الجرس','buzzer','',disabled);
    if(mine)input+='<p>أنت الأسرع، جاوب بصوتك!</p>';
  }else if(!P7.together(k)&&me.role!=='boss')input='<p>الدور على الريّس. تابعوا شاشة العرض.</p>';
+ else if(k===8&&!q.lock)input='<p>انتظر ختم جواب الهوست</p>';
+ else if(k===8&&q.tries[t])input=q.open&&!q.dispute?button('object','اعتراض على جواب الهوست','red'):'<p>تم ختم التوقع</p>';
  else if(k===3)input=order(t,true);
  else if((k===2&&q.tries[t]>=1||k===7&&q.tries[t]>=2)&&!room.sent.includes(me.id))input='<p>انتهت محاولات الفريق</p>';
  else if(room.sent.includes(me.id))input=`<p>✓ وصلت إجابتك للهوست</p>`;
- else input=`<form id="answer"><label>${P7.together(k)?'جوابك السرّي • ممنوع الكلام':'جواب الفريق'}<input id="reply" maxlength="100" autocomplete="off" value="${esc(draft)}" placeholder="اكتب هنا" required></label>
+ else input=`<form id="answer"><label>${P7.together(k)?'جوابك السرّي • ممنوع الكلام':'جواب الفريق'}<input id="reply" maxlength="${k===8?60:100}"  autocomplete="off" value="${esc(draft)}" placeholder="اكتب هنا" required></label>
  <button id="sendReply" class="green" ${connected?'':'disabled'}>إرسال الإجابة</button></form>`;
  return card(heading+input,'personal');
 }
@@ -286,6 +308,7 @@ function tick(){
  if(e.textContent!==text)e.textContent=text;
  const q=room.party7State.currentRound,k=q.kind;
  const s=room.party7State;
+ if(k===8)mindTick(q,s);
  if($('remain')){
    const remaining=Math.max(0,s.until-(s.pausedAt||net?.time?.()||Date.now()));
    $('remain').textContent=Math.ceil(remaining/1000);
@@ -440,6 +463,10 @@ root.addEventListener('click',e=>{
    if(a==='start'){
      const n=readLimit();if(n===null)return;
      difficultyDraft=limitDraft=null;return net.act(a,{count:n,difficulty:Number($('difficulty').value)});
+   }
+   if(a.startsWith('mind')){
+     if(a==='mindVoid'&&!confirm('إلغاء السؤال بلا نقاط؟'))return;
+     return net.act(a,{id:whichRound,v:a==='mindLock'?$('reply').value:arg})
    }
    net.act(a,arg);
 

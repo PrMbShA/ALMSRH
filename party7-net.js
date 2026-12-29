@@ -63,7 +63,7 @@ function openHost(r,events){
    else{m.online=false;P7.touch(r)}
    publish();
  }
- const visited=msg=>Array.isArray(msg.visited)?[...new Set(msg.visited.slice(0,777).filter(x=>typeof x==='string'&&/^[1-7]-(?:0|[1-9]\d?|10\d|110)$/.test(x)))]:[];
+ const visited=msg=>Array.isArray(msg.visited)?[...new Set(msg.visited.slice(0,888).filter(x=>typeof x==='string'&&/^[1-8]-(?:0|[1-9]\d?|10\d|110)$/.test(x)))]:[];
  function onMessage(c,msg){
    if(!alive||!channels.has(c.id)||!msg||typeof msg!=='object')return;
    c.last=Date.now();
