@@ -267,8 +267,10 @@ form>*+*{margin-top:11px}
 }
 .level{display:inline-block;vertical-align:middle;letter-spacing:0;border:1px solid currentColor;font-size:13px;line-height:1.75;padding:1px 10px;border-radius:22px}
 .level-1{background:#d0eac3;color:#15513c}
-.level-2{background:#ffda79;color:#643306}
-.level-3{background:#ffcec0;color:#8b1f18}
+.level-2{background:#cae7ed;color:#174762}
+.level-3{background:#ffda79;color:#643306}
+.level-4{background:#ffd2a4;color:#8b3904}
+.level-5{background:#ffcec0;color:#8b1f18}
 #root.display .frame33{width:min(54vw,41vh,400px);height:min(54vw,41vh,400px);overflow:hidden;border:3px solid var(--ink);border-radius:12px;box-shadow:0 3px 0 var(--ink);margin:auto}
 .frame33 i{display:block;width:100%;height:100%;background-size:500% 300%;background-repeat:no-repeat;transform:scale(1.03)}
 #root.display .board .stripart,#root.display .board .pict{padding:0;margin:9px auto 10px;background:transparent}
@@ -292,3 +294,12 @@ form>*+*{margin-top:11px}
 .pit-row button{padding:5px;margin:0}
 .pit-row button[aria-pressed=false]+input{opacity:.55}
 @media(max-width:390px){.pit-row{grid-template-columns:90px 1fr 36px;gap:6px}.pit-row button{font-size:11px}}
+.round-limit{display:block;margin:6px auto 10px;text-align:right}.round-limit input{text-align:center;font-size:20px}.round-limit small{display:block;color:#684630;margin-top:4px}
+/* لوحات الذاكرة المصورة وألغاز الأعلام */
+#root .pin348{background:#251912;display:flex;align-items:center;justify-content:center}
+#root .pin348 img,#root .mosaic348 img{display:block;min-width:0;min-height:0;width:100%;height:100%;object-fit:contain}
+#root .mosaic348{display:grid;direction:ltr;background:#9c6238;padding:8px;gap:5px}
+#root .mosaic348 img{background:radial-gradient(ellipse,#fff7db,#edce93);border-radius:6px;padding:6px;box-sizing:border-box}
+#root .mosaic348.cols1{padding:0;background:#f9ddab}
+#root .mosaic348.cols1 img{padding:15px}
+#root .level{white-space:nowrap}

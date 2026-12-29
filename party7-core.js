@@ -8,8 +8,8 @@ const team=name=>({name,score:0,flipUsed:false});
 const buzz=()=>({winner:null,serverTimestamp:null,tried:[],lockedTo:null});
 function create(code,title,a,b,local){
  const party7State={
-   phase:'lobby',stage:{actors:true,crowd:true,film:true,calm:false},limit:0,over:false,currentRound:null,pausedAt:null,buzz:buzz(),teams:{a:team(clean(a)||'الأحمر'),b:team(clean(b)||'الأخضر')},
-   bossLock:{a:null,b:null},revealed:false,result:'',sound:{music:true,effects:true,crowd:true,levels:{music:55,effects:72,crowd:58}}
+   phase:'lobby',stage:{actors:true,crowd:true,film:true,calm:false},limit:0,difficulty:0,over:false,currentRound:null,pausedAt:null,buzz:buzz(),teams:{a:team(clean(a)||'الأحمر'),b:team(clean(b)||'الأخضر')},
+   bossLock:{a:null,b:null},revealed:false,result:'',sound:{music:true,effects:true,crowd:true,levels:{music:28,effects:42,crowd:32}}
  };
  return {gameMode:'party7',protocol:341,id:uid(),code,title:clean(title,25)||'سهرة المسرح',local,rev:0,party7State,
    members:[],answers:{},order:{a:[],b:[]},updated:Date.now()};
@@ -119,19 +119,24 @@ function finish(s,result,now){
 }
 // حزمة محلية تعمل من GitHub Pages. الصور تُحدد برقم الخانة في اللوحة.
 const bank=globalThis.MasrahQuestions;
-if(!bank||bank.length!==8||bank.slice(1).some(g=>g.length!==30))throw Error("questions33.js");
+if(!bank||bank.length!==8||bank.slice(1).some(g=>g.length!==111))throw Error("questions33.js");
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function draw(r,k){
+function candidates(r,k){
+ const d=r.party7State.difficulty;
+ return bank[k].map((q,i)=>!d||q[4]===d?i:-1).filter(i=>i>=0);
+}
+function draw(r,k,preferred){
  const s=r.party7State,prev=s.currentRound,number=(prev?.number||0)+1;
  const used=r.used||(r.used={});
- let available=bank[k].map((_,i)=>i).filter(i=>!used[k]?.includes(i));
+ let available=candidates(r,k).filter(i=>!used[k]?.includes(i));
  if(!available.length){
    const last=used[k][used[k].length-1];used[k]=[];
-   available=bank[k].map((_,i)=>i).filter(i=>i!==last||bank[k].length===1);
+   available=candidates(r,k).filter(i=>i!==last||bank[k].length===1);
  }
  if(prev?.kind===k&&available.length>1)available=available.filter(i=>i!==prev.index);
+ if(preferred?.length)available=preferred;
  const index=shuffle(available)[0], [prompt,key,value,art,level,source,example]=bank[k][index];
- const q=s.currentRound={number,id:uid(),kind:k,index,level,questionId:k+'-'+index,startedAt:null,pausedMs:0,finishedAt:null,players:[],value:value||0,duration:k===2?(30-value)*400+1000:0,tries:{a:0,b:0},cool:{a:0,b:0},delta:{a:0,b:0},marks:{}};
+ const q=s.currentRound={number,id:uid(),kind:k,index,level,questionId:k+'-'+index,startedAt:null,pausedMs:0,finishedAt:null,players:[],value:value||0,duration:k===2?(8-level)*1000:0,tries:{a:0,b:0},cool:{a:0,b:0},delta:{a:0,b:0},marks:{}};
  r.card={prompt,key,art,source,example};r.answers={};r.queue=[];r.order={a:[],b:[]};
  if(k===3){
    const sorted=key.split('|'),items=shuffle([...sorted]);
@@ -180,12 +185,31 @@ function next(r,now){
  // ثلاث نسخ من كل فقرة تسمح بالتكرار، مع استبعاد الرابعة المتتالية.
  let pool=[1,2,3,4,5,6,7].filter(k=>!missing(r,k));
  if(!pool.length)return false;
+ // استنفد جميع الأسئلة المتاحة قبل إعادة أي سؤال، حتى لو تغيّر عدد الأجهزة.
+ const fresh=pool.filter(k=>candidates(r,k).some(i=>!r.used?.[k]?.includes(i)));
+ if(fresh.length)pool=fresh;
+ else for(const k of pool)if(r.used)r.used[k]=[];
+ // نفضّل ما لم يره أحد، ثم الأقل مشاهدة والأقدم عند نفاد الجديد.
+ const counts=new Map(),age=new Map();
+ for(const list of [r.ownerHistory,...roster(r).filter(m=>m.online).map(m=>m.visited)]){
+   if(!Array.isArray(list))continue;
+   list.forEach((id,i)=>{counts.set(id,1+(counts.get(id)||0));age.set(id,Math.max(age.get(id)||0,(1+i)/list.length))})
+ }
+ let best=Infinity,preferred={};
+ for(const k of pool)for(const i of candidates(r,k)){
+   if(r.used?.[k]?.includes(i))continue;
+   const id=k+'-'+i;
+   const cost=2*(counts.get(id)||0)+(age.get(id)||0);
+   if(cost<best){best=cost;preferred={}}
+   if(cost===best)(preferred[k]||(preferred[k]=[])).push(i);
+ }
+ pool=pool.filter(k=>preferred[k]?.length);
  if(pool.length>1&&history.length>=3&&history.slice(-3).every(k=>k===history[history.length-1]))pool=pool.filter(k=>k!==history[history.length-1]);
  const bag=r.bag||(r.bag={});
  if(!pool.some(k=>(bag[k]??3)>0))for(const k of pool)bag[k]=3;
  const choices=pool.flatMap(k=>Array(bag[k]??3).fill(k));
  const k=shuffle(choices)[0];bag[k]=(bag[k]??3)-1;
- draw(r,k);
+ draw(r,k,preferred[k]);
  const s=r.party7State;
  s.until=now+4000;s.span=4000;s.hold='';s.pausedAt=null;
  return true;
@@ -195,6 +219,7 @@ function begin(r,now){
  q.players=roster(r).filter(m=>m.online).map(m=>m.id);
  (r.used[q.kind]||(r.used[q.kind]=[])).push(q.index);
  r.history.push(q.kind);
+ r.ownerHistory=(r.ownerHistory||[]).filter(id=>id!==q.questionId);r.ownerHistory.push(q.questionId);
  q.startedAt=now;s.phase='playing';s.until=0;s.hold='';
 }
 function pause(s,now){s.pausedAt=now}
@@ -257,7 +282,14 @@ function control(r,action,arg,now=Date.now()){
    if(s.phase!=='results')finish(s,'انتهت المباراة بقرار الهوست',now);
    s.pausedAt=null;
  }else if(action==='start'&&s.phase==='lobby'){
+   const options=arg&&typeof arg==='object'?arg:{count:arg};
+   const count=options.count==null||options.count===''?s.limit:options.count;
+   const d=options.difficulty??s.difficulty??0;
+   if(!Number.isInteger(d)||d<0||d>5)return 'مستوى غير صالح';
+   if(!Number.isInteger(count)||count<0||count>777)return 'عدد الأسئلة غير صالح';
+   s.difficulty=d;
    if(!next(r,now))return 'دخّل مشارك واحد على الأقل';
+   s.limit=count;
  }else if(action==='pause'&&q&&!s.hold){
    if(s.pausedAt)resume(s,now);else pause(s,now);
  }else if(action==='skip'&&['playing','judging','intro'].includes(s.phase)&&(!s.pausedAt||s.hold)){

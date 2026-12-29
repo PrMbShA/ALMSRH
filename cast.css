@@ -90,3 +90,4 @@
  .challenge .mt-n1{top:-12%}.challenge .mt-n4{top:13%}
 }
 @media(prefers-reduced-motion:reduce){.mt-p *,.mt-side{animation:none!important}.mt-act .mt-body{filter:brightness(1.15)}.mt-act .mt-extra{opacity:1}}
+.mt-a .mt-extra span{display:block;transform:scaleX(-1)}

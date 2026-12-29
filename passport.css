@@ -1,0 +1,20 @@
+#passport349,#pass349 button{font:700 14px/1.8 Kufi,Tahoma,sans-serif;cursor:pointer;background:#ffedbe;color:#35190d;border:2px solid #311606;border-radius:10px;padding:7px 16px;margin:5px 2px;box-shadow:0 3px #401e0f}
+#passport349{border-radius:32px;margin:12px 0 0;border-color:#daa453}
+#pass349{box-sizing:border-box;width:min(428px,93vw);max-height:93vh;overflow:auto;padding:24px 25px 18px;text-align:center;font:700 15px/1.85 Kufi,Tahoma,sans-serif;color:#35190d;background:radial-gradient(#fff4d7,#f4d390);border:5px solid #32150d;outline:3px solid #dfaa54;border-radius:19px;box-shadow:0 8px 0 #331507,inset 0 0 0 3px #a3251a;margin:auto}
+#pass349::backdrop{background:#1a0804be}
+#pass349 *{box-sizing:border-box}
+#pass349 h2{font:900 28px/1.7 Kufi,Tahoma;color:#a3271b;margin:4px 0 8px}
+#pass349 label:not([hidden]){display:block;text-align:right;margin:7px 0}
+#pass349 label[hidden]{display:none}
+#pass349 input:not([type=checkbox]){font:inherit;color:#31160e;border:2px solid #61341c;border-radius:9px;background:#fff7dd;padding:7px 12px;width:100%;display:block}
+#pass349 input[type=checkbox]{width:17px;height:17px;vertical-align:middle}
+#pass349 small{display:block;color:#992017}
+#pass349 button.pass-x{position:absolute;top:6px;left:8px;background:none;border:none;box-shadow:none;font:26px Georgia;padding:4px 9px}
+#pass349 button.pass-primary{display:block;width:100%;background:#a92519;color:#fff2cd;margin:12px 0 10px}
+#pass349 button:hover,#passport349:hover{background:#155e52;color:#fff4ce}
+#pass349 p{font-size:12px;color:#703e20;margin:10px 0 0}
+.pass-stats{display:flex;gap:9px;margin:10px 0}
+.pass-stats span{flex:1;padding:8px;border:1px dashed #8e5b26;border-radius:8px}
+.pass-stats b{display:block;direction:ltr;font:bold 25px Georgia;color:#136255}
+#pass349 strong{letter-spacing:0;font-size:20px}
+#pass349 button{min-height:38px}

@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /masrah350/{uid} {
+      function owner() { return request.auth != null && request.auth.uid == uid; }
+      allow get: if owner();
+      allow create, update: if owner()
+        && request.resource.data.keys().hasOnly(['party','top','version'])
+        && request.resource.data.version == 1
+        && request.resource.data.party is map
+        && request.resource.data.party.size() <= 777
+        && request.resource.data.top is map
+        && request.resource.data.top.size() <= 5000;
+    }
+  }
+}

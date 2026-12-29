@@ -24,11 +24,12 @@ function localConnection(channel){
  return {send:m=>channel.postMessage(m),close:()=>channel.close()};
 }
 function openHost(r,events){
+ r.ownerHistory=Pass349.seen();
  let peer,bc,beat,alive=true,online=false,retry,version=0,unlock,restored=false,reopenAttempts=0;
  const channels=new Map(),locals=new Map();
  let warned=false;
  function save(){
-   if(!write('host-'+r.code,r,true)&&!warned){
+   if(!write(Pass349.key('host-'+r.code),r,true)&&!warned){
      warned=true;events.error('التخزين غير متاح، تجنّب تحديث صفحة الهوست');
    }
  }
@@ -42,6 +43,14 @@ function openHost(r,events){
    safe(c,packet);
  }
  function publish(){
+   const q=r.party7State.currentRound;
+   if(q?.startedAt&&r.loggedRound!==q.id){
+     r.loggedRound=q.id;
+     try{Pass349.remember(q)}catch{}
+     for(const m of P7.roster(r))if(m.online){
+       m.visited=(m.visited||[]).filter(id=>id!==q.questionId);m.visited.push(q.questionId)
+     }
+   }
    save();for(const c of channels.values())if(c.key)snapshot(c);events.change(r);
  }
  function drop(c,close=true){
@@ -54,6 +63,7 @@ function openHost(r,events){
    else{m.online=false;P7.touch(r)}
    publish();
  }
+ const visited=msg=>Array.isArray(msg.visited)?[...new Set(msg.visited.slice(0,777).filter(x=>typeof x==='string'&&/^[1-7]-(?:0|[1-9]\d?|10\d|110)$/.test(x)))]:[];
  function onMessage(c,msg){
    if(!alive||!channels.has(c.id)||!msg||typeof msg!=='object')return;
    c.last=Date.now();
@@ -61,8 +71,9 @@ function openHost(r,events){
    if(msg.type==='hello'&&!c.key){
      if(!/^[a-f0-9]{32}$/.test(msg.key))return drop(c);
      if(Array.from(channels.values()).some(x=>x.key===msg.key)){safe(c,{type:'busy'});return}
+     c.visited=visited(msg);
      c.key=msg.key;c.person=P7.member(r,c.key);
-     if(c.person){c.person.online=true;P7.touch(r);publish()}
+     if(c.person){c.person.visited=c.visited;c.person.online=true;P7.touch(r);publish()}
      snapshot(c,true,msg.echo);return;
    }
    if(!c.key)return;
@@ -70,7 +81,7 @@ function openHost(r,events){
    if(msg.type==='join'&&!c.person){
      const error=P7.join(r,c.key,msg);
      if(error){safe(c,{type:'error',error});snapshot(c);return}
-     c.person=P7.member(r,c.key);publish();return;
+     c.person=P7.member(r,c.key);c.person.visited=visited(msg);publish();return;
    }
    if(!c.person)return;
    if(msg.type==='leave'){
@@ -153,7 +164,7 @@ function openHost(r,events){
    if(!alive)return;
    alive=false;clearInterval(beat);clearTimeout(retry);
    for(const c of channels.values())safe(c,{type:end?'ended':'restart'});
-   if(end)write('host-'+r.code,null,true);else if(online)save();
+   if(end)write(Pass349.key('host-'+r.code),null,true);else if(online)save();
    unlock?.();setTimeout(()=>{bc?.close();for(const c of locals.values())c.close();peer?.destroy()},120);
  }
  if(navigator.locks?.request){
@@ -165,6 +176,7 @@ function openHost(r,events){
  }else setTimeout(start,0);
  return {close,act(action,arg){
    const c=action==='remove'&&[...channels.values()].find(x=>x.person?.id===arg);
+   if(action==='start')r.ownerHistory=Pass349.seen();
    const error=P7.control(r,action,arg);
    if(error)return events.error(error);
    if(c){c.person=null;safe(c,{type:'left'});drop(c,false);setTimeout(()=>c.close(),350)}
@@ -172,7 +184,7 @@ function openHost(r,events){
  }};
 }
 function restore(code){
- const r=read('host-'+code,true);
+ const r=read(Pass349.key('host-'+code),true);
  if(!r||r.gameMode!=='party7'||r.protocol!==341||r.code!==code)return null;
  r.members=r.members.filter(P7.player);
  for(const m of r.members)m.online=false;
@@ -181,7 +193,7 @@ function restore(code){
  P7.touch(r);return r;
 }
 function client(code,display,events){
- const local=code[0]==='0',seat=code+(display?'-screen':'-player');
+ const local=code[0]==='0',seat=code+(display?'-screen':'-player'+Pass349.who);
  // لكل تبويب هوية مستقلة أثناء اختبار عدة لاعبين محليًا.
  let profile=read(seat,true)||(!local&&!display&&read(seat))||{key:P7.uid()};
  write(seat,profile,true);
@@ -231,13 +243,14 @@ function client(code,display,events){
      if(!person)return;
      profile={key:profile.key,team:person.team,name:person.name,role:person.role};
      write(seat,profile,true);if(!local&&!display)write(seat,profile);
+     if(!display&&person.role!=='display'&&msg.room.party7State.currentRound?.players?.includes(person.id))try{Pass349.remember(msg.room.party7State.currentRound)}catch{}
      events.change(msg.room,person);
    }
  }
  function opened(n){
    if(!alive||n!==version)return;
    last=Date.now();
-   safe(c,{type:'hello',key:profile.key,echo:last});
+   safe(c,{type:'hello',key:profile.key,echo:last,visited:!display&&profile.name?Pass349.seen():[]});
    tick=setInterval(()=>{
      if(Date.now()-last>=DROP)return reconnect('ما وصل رد من الهوست. نعيد الاتصال…');
      if(!connected&&Date.now()-last>4000)return reconnect('تأكد من الرمز وأن صفحة الهوست مفتوحة');
@@ -276,7 +289,7 @@ function client(code,display,events){
    }catch(e){lost()}
  }
  connect();
- return {time,close,send(msg){if(!connected||!safe(c,msg))events.error('انتظر رجوع الاتصال')},
+ return {time,close,send(msg){if(!display&&msg.type==="join")msg={...msg,visited:Pass349.seen()};if(!connected||!safe(c,msg))events.error('انتظر رجوع الاتصال')},
    wake(){if(alive&&connected){if(Date.now()-last>=DROP)reconnect();else safe(c,{type:'ping',rev:-1,echo:Date.now()})}}};
 }
 window.P7Net={code,openHost,client,restore,read,write};

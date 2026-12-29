@@ -5,14 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مسرح 30 • V2.3.4</title>
 <style>html,body{min-height:100%;background:#24120e;color:#ffe9cb;font-family:Tahoma,Arial,sans-serif}#boot{margin:12vh auto;padding:24px;text-align:center;max-width:480px}</style>
-<link rel="stylesheet" href="./style.css?v=234p" onerror="window.addEventListener('DOMContentLoaded',()=>{const e=document.getElementById('boot-note');if(e)e.textContent='ملف style.css غير موجود. ارفع كل الملفات الموجودة في الحزمة.'})">
+<link rel="stylesheet" href="./style.css?v=350" onerror="window.addEventListener('DOMContentLoaded',()=>{const e=document.getElementById('boot-note');if(e)e.textContent='ملف style.css غير موجود. ارفع كل الملفات الموجودة في الحزمة.'})">
 <script>
 window.addEventListener('error',function(e){
  const boot=document.getElementById('boot');
  if(boot)document.getElementById('boot-note').textContent='لم يبدأ تحميل اللعبة. تأكد من رفع جميع الملفات. '+(e.message||'تعذر تحميل ملف من ملفات اللعبة.');
 });
 </script>
-<script src="./game.js?v=234p" defer onerror="document.getElementById('boot-note').textContent='تعذر تحميل game.js. تأكد أنه موجود بجانب index.html.'"></script>
+<link rel="stylesheet" href="./passport.css?v=350"><script src="./firebase-config.js?v=350" defer></script><script src="./cloud.js?v=350" defer></script><script src="./passport.js?v=350" defer></script>
+<script src="./game.js?v=350" defer onerror="document.getElementById('boot-note').textContent='تعذر تحميل game.js. تأكد أنه موجود بجانب index.html.'"></script>
 </head>
 <body>
 <main id="app"><section class="panel" id="boot"><h1>مسرح 30</h1><p id="boot-note">V2.3.4 • جارٍ تحميل اللعبة…</p><noscript>فعّل JavaScript لتشغيل اللعبة.</noscript><button onclick="location.reload()">إعادة التحميل</button></section></main>

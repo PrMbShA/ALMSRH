@@ -55,7 +55,7 @@ function puppet(i){
    const dx=[-34,36,-14,21,2,44,-49][k],dy=[-28,-32,-45,-42,-57,-19,-14][k];
    return '<i class="mt-bit" style="--dx:'+dx+'%;--dy:'+dy+'%;--lag:'+k*.059+'s;--angle:'+dx*6+'deg">'+glyph(icon)+'</i>'
  }).join('');
- return '<div class="mt-p mt-n'+i+'" data-cast="'+i+'" style="'+style+'" aria-hidden="true"><div class="mt-move"><div class="mt-breathe"><i class="mt-tile mt-body" style="clip-path:polygon(evenodd,0% 0%,100% 0%,100% 100%,0% 100%'+mask+')"></i>'+arms+'<i class="mt-extra">'+(i===9?'تم':i===10?'؟':'')+'</i></div></div>'+bits+'</div>'
+ return '<div class="mt-p mt-n'+i+'" data-cast="'+i+'" style="'+style+'" aria-hidden="true"><div class="mt-move"><div class="mt-breathe"><i class="mt-tile mt-body" style="clip-path:polygon(evenodd,0% 0%,100% 0%,100% 100%,0% 100%'+mask+')"></i>'+arms+'<i class="mt-extra">'+(i===9?'<span>تم</span>':i===10?'<span>؟</span>':'')+'</i></div></div>'+bits+'</div>'
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 function act(node,mood='show'){
@@ -109,7 +109,7 @@ const pairs=[[1,4],[8,5],[2,7],[3,6],[9,10],[11,0]];
 function dress(s,display){
  const q=s.currentRound,num=q?.number||0;
  let lead=get('.standby .actor,.cue .actor,.champ .actor');
- if(lead)lead.outerHTML='<div class="mt-lead">'+puppet(s.phase==='intro'?[0,1,10,9,5,7,11,8][q.kind]:0)+'</div>';
+ if(lead&&s.phase==="intro")lead.outerHTML=Presenters.make(q.kind);else if(lead)lead.outerHTML='<div class="mt-lead">'+puppet(s.phase==='intro'?[0,1,10,9,5,7,11,8][q.kind]:0)+'</div>';
  if(!display)return;
  if(!wings){
    wings=document.createElement('div');wings.id='mt-wings';document.body.append(wings);
@@ -140,7 +140,7 @@ function dress(s,display){
  wings.classList.toggle('mt-paused',!!s.pausedAt);
  prev=now
 }
-window.StageCast={dress,clear(){wings?.remove();wings=null;prev={}}};
+window.StageCast={puppet,dress,clear(){wings?.remove();wings=null;prev={}}};
 function ambient(){
  if(!document.hidden&&!reduced.matches&&!prev.paused){
    if(wings&&!prev.round&&++slot%3===0){

@@ -16,11 +16,12 @@ if(query.has('room')){
 }
 </script>
 <link rel="preload" href="./NotoKufiArabic-Bold.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="./theatre.css?v=345">
-<script src="./shows.js?v=345" defer></script>
-<script src="./foyer.js?v=345" defer></script>
-<link rel="stylesheet" href="./cast.css?v=345"><script defer src="./cast.js?v=345"></script>
-<style>#ls-link{display:inline-block;font:700 14px/1.8 Kufi,Arial;background:#116354;border:2px solid #ebbe68;color:#fff1c6;letter-spacing:0;padding:6px 18px;box-shadow:0 3px #201010;border-radius:30px;margin:0 5px 10px}#ls-link:hover{background:#903421}</style></head>
+<link rel="stylesheet" href="./theatre.css?v=350">
+<link rel="stylesheet" href="./passport.css?v=350"><script src="./firebase-config.js?v=350" defer></script><script src="./cloud.js?v=350" defer></script><script src="./passport.js?v=350" defer></script>
+<script src="./shows.js?v=350" defer></script>
+<script src="./foyer.js?v=350" defer></script>
+<link rel="stylesheet" href="./cast.css?v=350"><script defer src="./cast.js?v=350"></script>
+<style>#ls-link,#mc-link{display:inline-block;font:700 14px/1.8 Kufi,Arial;background:#116354;border:2px solid #ebbe68;color:#fff1c6;letter-spacing:0;padding:6px 18px;box-shadow:0 3px #201010;border-radius:30px;margin:0 5px 10px}#mc-link{background:#92231b}#mc-link:hover,#ls-link:hover{background:#903421}</style></head>
 <body class="p7 hub">
 <main class="foyer">
 <header class="brand"><div class="crown" aria-hidden="true">✦ &nbsp; ★ &nbsp; ✦</div>
@@ -35,11 +36,11 @@ if(query.has('room')){
 <a href="./party7.html" data-mode="party7" class="poster challenge">
 <div class="bill"><span>العرض الثاني</span><span class="new">جديد</span></div>
 <div class="illustration"><i class="actor snack pop" aria-hidden="true"></i><i class="actor snack tomato" aria-hidden="true"></i></div>
-<div class="copy"><h2 data-party-name>تحدي المسرح</h2><p>فريقان وجرس واحد. مين يسبق الثاني؟</p></div>
+<div class="copy"><h2 data-party-name>تحدي المسرح</h2><p>٧ فقرات • ٧٧٧ سؤالًا • ٥ مستويات</p></div>
 <span class="cta">جرّب التحدي <span>←</span></span>
 </a>
 </div>
-<footer><a href="./party7.html?showcase=1" id="ls-link">★ &nbsp; جرّب المسرح</a><button type="button" id="mt-link">شخصيات المسرح</button><button type="button" id="foyer-music" aria-pressed="false">♫  تشغيل الموسيقى</button><span>✦</span> <bdi>V3.4.5 ALPHA</bdi> <span>✦</span></footer>
+<footer><a id="mc-link" href="./presenters.html">مقدّمو الفقرات</a><a href="./party7.html?showcase=1" id="ls-link">★ &nbsp; جرّب المسرح</a><button type="button" id="mt-link">شخصيات المسرح</button><button type="button" id="foyer-music" aria-pressed="false">♫  تشغيل الموسيقى</button><span>✦</span> <bdi>V3.5.0 ALPHA</bdi> <span>✦</span></footer>
 </main>
 </body>
 </html>

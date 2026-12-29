@@ -235,6 +235,7 @@ window.LivingStage=(()=>{
    shell.dataset.phase=s.over?'final':s.phase;
    shell.dataset.lead=s.teams.a.score===s.teams.b.score?'tie':s.teams.a.score>s.teams.b.score?'a':'b';
    layout(r,tour);
+   Presenters.direct(shell,s,clock||Date.now);
    react(s,r.members.filter(m=>P7.player(m)&&m.online).length,clock);
  }
  function close(){

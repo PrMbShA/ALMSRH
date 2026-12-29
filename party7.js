@@ -1,4 +1,4 @@
-(function(){
+(async function(){
 'use strict';
 rememberMode('party7');
 document.title=Masrah.party7+' • مسرح 30';
@@ -9,7 +9,7 @@ const label={display:'شاشة العرض',boss:'الريّس',player:'مشار�
 const phases={lobby:'الانتظار',intro:'قبل الجولة',playing:'الجولة شغّالة',judging:'عند الهوست',results:'النتيجة'};
 const tour=url.searchParams.get('showcase')==='1'&&!url.searchParams.has('room')&&!url.searchParams.has('host');
 const file=location.protocol==='file:',title=esc(Masrah.party7);
-let room,me,net,role='',status='',connected=false,preview,toastTimeout,selection={team:'a',role:'player',name:''},draft='',whichRound,code='',busy=false,ended=false;
+let room,me,net,role='',status='',connected=false,preview,toastTimeout,selection={team:'a',role:'player',name:Pass349.name},draft='',whichRound,code='',busy=false,ended=false;
 function say(msg){
  clearTimeout(toastTimeout);$('note').hidden=false;$('note').textContent=msg;
  toastTimeout=setTimeout(()=>$('note').hidden=true,3500);
@@ -19,7 +19,7 @@ const badge=(name,cls='')=>`<span class="tag ${cls}">${name}</span>`;
 const icon=(pos='0% 0%',type='')=>`<i class="actor ${type}" style="background-position:${pos}" aria-hidden="true"></i>`;
 const card=(content,cls='')=>`<section class="sheet ${cls}">${content}</section>`;
 const intro=()=>`<div class="logo">${icon('100% 100%')}<div><small>مسرح 30</small><h1>${title}</h1></div></div>`;
-const foot=()=>`<footer><span>✦</span> <bdi>V3.4.5 ALPHA</bdi> <span>✦</span></footer>`;
+const foot=()=>`<footer><span>✦</span> <bdi>V3.5.0 ALPHA</bdi> <span>✦</span></footer>`;
 const back=()=>`<a class="back" href="./index.html">→ &nbsp; اختيار اللعبة</a>`;
 const homeBtn=()=>`<a href="./party7.html" class="btn pale">الرجوع للغرف</a>`;
 function paint(html,cls=''){
@@ -28,16 +28,37 @@ function paint(html,cls=''){
  if(id&&$(id)){const b=$(id);b.focus({preventScroll:true});if(caret!=null)b.setSelectionRange(caret,end)}
  tick();
 }
+let limitDraft=null,difficultyDraft=null;
+function limitField(value){
+ return `<label class="round-limit">عدد أسئلة المباراة
+ <input id="limit" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="1 – 777" value="${esc(value||'')}" list="round-presets" aria-describedby="limit-hint">
+ <datalist id="round-presets">${[5,10,15,20,21,25,30,40,50,70,105,111,154,161,210,333,555,777].map(n=>'<option value="'+n+'"></option>').join('')}</datalist>
+ <small id="limit-hint">اكتب من ١ إلى ٧٧٧ أو اتركه فارغًا لإنهاء المباراة يدويًا.</small></label>
+ <label class="round-limit">صعوبة الأسئلة
+ <select id="difficulty">${levels.map((l,i)=>'<option value="'+i+'" '+(i===(difficultyDraft??room?.party7State?.difficulty??0)?'selected':'')+'>'+l+' · '+[777,161,154,154,154,154][i]+' سؤالًا</option>').join('')}</select>
+ <small>تبدأ الإعادة بعد نفاد الأسئلة المتاحة للمستوى والأدوار المتصلة.</small></label>`;
+}
+function readLimit(){
+ const field=$('limit'),raw=field.value.trim();
+ if(!raw)return 0;
+ const value=Number(digits(raw));
+ if(!/^[0-9٠-٩۰-۹]+$/.test(raw)||value<1||value>777){
+   say('اختر عددًا صحيحًا من ١ إلى ٧٧٧ أو اترك الحقل فارغًا');
+   field.focus();return null;
+ }
+ return value;
+}
 function home(){
  paint(`${back()}${intro()}
  ${file?'<p class="warn">فتحت اللعبة من ملف على جهازك. للعب بالجوالات افتح رابط GitHub Pages. تقدر تجرّب التبويبات على خادم محلي.</p>':''}
+ <div class="line">${button("passport",esc(Pass349.name||"دخول أو إنشاء حساب"),"mini")}</div>
  <div class="entry">
  ${card(`<div class="heading">${icon('50% 0%')}<h2>أنا الهوست</h2></div>
  <form id="create">
  <label>اسم الغرفة<input id="title" maxlength="25" placeholder="سهرة المسرح" autocomplete="off"></label>
  <div class="fields"><label>الفريق الأول<input id="a" maxlength="18" placeholder="الأحمر"></label>
  <label>الفريق الثاني<input id="b" maxlength="18" placeholder="الأخضر"></label></div>
- <label>نهاية المباراة<select id="limit"><option value="0">بقرار الهوست</option>${[5,10,15,20,21,25,30,40,50,70,105,210].map(n=>' <option value="'+n+'">'+n+' سؤال</option>').join('')}</select></label>
+ ${limitField(0)}
  <button class="red" ${file?'disabled':''}>أنشئ غرفة</button>
  ${button('local','تجربة بتبويبات المتصفح','pale small','',file)}
  </form>`)}
@@ -48,7 +69,7 @@ function home(){
  ${button('display','دخول شاشة العرض','pale','',file)}
  <p class="help">الريّس يحجز دوره بعد اختيار الفريق.</p>
  </form>`)}
- </div><p class="guide">٧ فقرات • ٢١٠ أسئلة • ٣ مستويات صعوبة</p>${foot()}`,'welcome');
+ </div><p class="guide">٧ فقرات • ٧٧٧ سؤالًا • ٥ مستويات صعوبة</p>${foot()}`,'welcome');
 }
 function waiting(message,failed=false){
  paint(`${intro()}${card(`<h2>${failed?'تعذّر الدخول':'نتصل بالغرفة'}</h2><div class="code">${esc(code)}</div><p>${esc(message)}</p>
@@ -67,7 +88,7 @@ function profile(){
  if(!preview||role==='display')return;
  const t=selection.team,boss=preview.boss[t==='a'?0:1],full=preview.counts[t==='a'?0:1]>=6;
  if(boss)selection.role='player';
- paint(`${back()}${intro()}${card(`<small>${esc(preview.title)} • ${code}</small><h2>خذ مقعدك</h2>
+ paint(`${back()}${intro()}${card(`<small>${esc(preview.title)} • ${code}</small><h2>خذ مقعدك</h2>${button('passport',esc(Pass349.name?'بطاقتي · '+Pass349.name:'دخول لحفظ أسئلتي'),'mini pale')}
  <form id="seat"><label>اسمك<input id="name" maxlength="18" required value="${esc(selection.name)}" placeholder="اسمك على الشاشة" autocomplete="off"></label>
  <p>اختر فريقك</p><div class="fields">${['a','b'].map((id,i)=>button('team',esc(preview.teams[id].name)+' <bdi>'+preview.counts[i]+'/6</bdi>',id===t?(i?'green':'red'):'pale',id)).join('')}</div>
  <p>اختر دورك</p><div class="fields">${button('role','مشارك',selection.role==='player'?'gold':'pale','player')}${button('role',boss?'الريّس محجوز':'★ الريّس',selection.role==='boss'?'gold':'pale','boss',boss)}</div>
@@ -118,13 +139,18 @@ function warmPictures(){
  }
 }
 function photo(k,n){
+ if(typeof n==='string'&&MasrahPhotos[n])return '<div class="frame33 pin348"><img alt="" src="'+MasrahPhotos[n]+'"></div>';
+ if(Array.isArray(n)){
+  const cols=n.length===1?1:n.length===4?2:3;
+  return '<div dir="ltr" class="frame33 mosaic348 cols'+cols+'" style="grid-template-columns:repeat('+cols+',1fr);grid-template-rows:repeat('+Math.ceil(n.length/cols)+',1fr)">'+puzzle(n)+'</div>';
+ }
  const x=n%5,y=Math.floor((n%15)/5),name=atlases[(k===7?2:0)+Math.floor(n/15)];
  return '<div class="frame33"><i style="background-image:url(./'+name+'.webp?v=342);background-position:'+x*25+'% '+y*50+'%"></i></div>';
 }
 function puzzle(glyphs){
  return glyphs.map(g=>MasrahSymbols[g]?'<img alt="" src="'+MasrahSymbols[g]+'">':'<b>'+esc(g)+'</b>').join('');
 }
-const levels=['','سهل','متوسط','صعب'];
+const levels=['كل المستويات','سهل','سهل - متوسط','متوسط','متوسط - صعب','صعب'];
 const rules=['','أسرع ضغطة تفتح الجرس. جاوب بصوتك، وإذا أخطأت تنتقل الفرصة للخصم.','احفظوا المشهد. بعد اختفائه، يرسل كل ريّس إجابة واحدة.','كل ريّس يرتّب بالسهمين. أول ترتيب صحيح يفوز فورًا.','ممنوع الكلام. لازم كل أعضاء فريقك يكتبون نفس الجواب.','ممنوع الكلام. لازم كل واحد في فريقك يكتب جوابًا مختلفًا.','استنتجوا المعنى من الرموز. بعد كل خطأ انتظروا ثانيتين للمحاولة من جديد.','تتضح الصورة خلال 30 ثانية. لكل ريّس محاولتان، والأسرع يكسب أكثر.'];
 const prizes=['','صح +10  •  خطأ −5','15 إلى 25 نقطة  •  خطأ −5','25 ثم 20 ثم 15 نقطة','تطابق +40  •  اختلاف −20','اختلاف +40  •  تكرار −20','15 إلى 25 نقطة حسب الصعوبة','25 ثم 20 ثم 15 نقطة'];
 function countdown(s){
@@ -193,7 +219,7 @@ function controls(){
  if(s.over)ui=button('again','مباراة جديدة بنفس الفرق','red wide');
  else if(!q){
    const warns=[!P7.hasScreen(room)?'اربط شاشة العرض لتدخل فقرات الصور في السحب.':'',P7.missing(room,3)].filter(Boolean);
-   ui=`<p>كل فقرة تبدأ تلقائيًا بعد النتيجة.</p>${button('start','ابدأ المباراة','red wide','',!P7.roster(room).some(m=>m.online))}${warns.map(w=>'<p class="help">'+esc(w)+'</p>').join('')}`;
+   ui=`${limitField(limitDraft??s.limit)}<p>كل فقرة تبدأ تلقائيًا بعد النتيجة.</p>${button('start','ابدأ المباراة','red wide','',!P7.roster(room).some(m=>m.online))}${warns.map(w=>'<p class="help">'+esc(w)+'</p>').join('')}`;
  }else{
    if(live&&!s.pausedAt){
      if(P7.together(k)){
@@ -312,10 +338,11 @@ function make(local){
  const a=$('a').value.trim()||'الأحمر',b=$('b').value.trim()||'الأخضر';
  if(a===b)return say('خلّ لكل فريق اسم مختلف');
  const r=P7.create(P7Net.code(local),$('title').value,a,b,local);
- r.party7State.limit=Number($('limit').value);
+ const n=readLimit();if(n===null)return;
+ r.party7State.limit=n;r.party7State.difficulty=Number($('difficulty').value);difficultyDraft=limitDraft=null;
  busy=true;
  history.replaceState(null,'','./party7.html?host='+r.code);
- P7Net.write('host-'+r.code,r,true);host(r);
+ P7Net.write(Pass349.key('host-'+r.code),r,true);host(r);
 }
 async function copy(role){
  const text=invite(role);
@@ -361,11 +388,13 @@ root.addEventListener('input',e=>{
  if(name)$('level-'+name).textContent=e.target.value+'%';
 });
 root.addEventListener('change',e=>{
+ if(e.target.id==='difficulty'&&role==='host')difficultyDraft=Number(e.target.value);
  const name=e.target.dataset.fader;
  if(name&&role==='host'&&connected)net.act('level',{name,value:e.target.valueAsNumber});
 });
 
 root.addEventListener('input',e=>{
+ if(e.target.id==='limit'&&role==='host')limitDraft=e.target.value;
  if(e.target.id==='reply')draft=e.target.value;
  if(e.target.id==='name')selection.name=e.target.value;
 });
@@ -395,6 +424,7 @@ root.addEventListener('click',e=>{
  if(tour&&a==='demo')return net.step(arg);
  if(a==='retry')return location.reload();
  if(a==='local')return make(true);
+ if(a==='passport')return Pass349.open();
  if(a==='display')return openSeat(true);
  if(a==='role'||a==='team'){selection[a]=arg;profile();return}
  if(a==='copy')return copy(arg);
@@ -407,6 +437,10 @@ root.addEventListener('click',e=>{
  if(role==='host'){
    if(['remove','free'].includes(a)&&!confirm((a==='free'?'تفك حجز الريّس عن ':'تخرج ')+P7.byId(room,arg)?.name+'؟'))return;
    if(a==='final'&&!confirm('إعلان الفائز وإنهاء المباراة؟'))return;
+   if(a==='start'){
+     const n=readLimit();if(n===null)return;
+     difficultyDraft=limitDraft=null;return net.act(a,{count:n,difficulty:Number($('difficulty').value)});
+   }
    net.act(a,arg);
 
  }else{
@@ -419,6 +453,21 @@ window.addEventListener('pagehide',()=>{speaker?.close();if(!ended)net?.close()}
 window.addEventListener('pageshow',e=>{if(e.persisted&&!ended)location.reload()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){net?.wake?.();if(role==='display'&&connected)syncAudio()}});
 const owner=url.searchParams.get('host'),roomCode=url.searchParams.get('room');
+// لا يحمّل الهوست أو المشاركون حزمة الرسومات الخاصة بالعرض.
+if(tour||(roomCode&&url.searchParams.get('role')==='display')){
+ $('boot').textContent='نجهّز الصور للمسرح…';
+ try{
+   await Promise.all(['symbols33','photos348'].map(id=>new Promise((ok,fail)=>{
+     const tag=document.createElement('script');
+     tag.src='./'+id+'.js?v=348';tag.onload=ok;tag.onerror=fail;
+     document.head.append(tag);
+   })));
+   if(!window.MasrahSymbols||!window.MasrahPhotos)throw Error();
+ }catch(e){
+   $('boot').textContent='تعذّر تحميل مكتبة الصور. تأكد من رفع photos348.js وsymbols33.js ثم حدّث الصفحة.';
+   return;
+ }
+}
 if(tour){
  role='display';connected=true;code='303045';warmPictures();
  net=StagePreview.start(update,code);net.step('begin');

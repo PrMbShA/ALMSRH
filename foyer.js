@@ -2,7 +2,7 @@
  const btn=document.getElementById('foyer-music');
  if(!btn||new URLSearchParams(location.search).has('room'))return;
  const key='masrah30.foyerMusic',song=new Audio('./m341-intro.mp3?v=341');
- song.loop=true;song.volume=.55;
+ song.loop=true;song.volume=.25;
  let enabled=true,attempt=0;
  try{enabled=localStorage.getItem(key)!=='off'}catch{}
  function show(on){

@@ -55,13 +55,13 @@
 .lp-protect .lp-corn{animation:lp-grudge 2s steps(18)}
 .lp-protect .lp-face,.lp-annoy .lp-face{transform:scaleX(calc(-1 * var(--look)))}
 @keyframes lp-grudge{33%,80%{transform:translate(50px,1px) rotate(12deg)}}
-.lp-news{position:absolute;bottom:0;left:4px;width:139px;height:92px;background:#f8dba4;color:#38120d;border:4px solid #291208;transform:translateY(112%) rotate(180deg)}
+.lp-news{position:absolute;bottom:0;left:4px;width:139px;height:92px;background:#f8dba4;color:#38120d;border:4px solid #291208;transform:translateY(112%) rotate(0deg)}
 .lp-news b{display:block;font-size:13px;border-bottom:3px double;padding:0;margin:0 4px}
 .lp-news i{position:absolute;left:6px;bottom:5px;width:69px;height:49px;background:repeating-linear-gradient(#482818 0 2px,transparent 2px 5px)}
 .lp-news em{position:absolute;right:6px;bottom:6px;font:42px Georgia;background:#ba8e56}
 .lp-read .lp-news{animation:lp-news 4.6s steps(38)}
 .lp-read .lp-neck{animation:lp-lean 4s steps(33)}
-@keyframes lp-news{22%,42%{transform:translateY(-36px) rotate(187deg)}58%,82%{transform:translateY(-35px) rotate(170deg)}}
+@keyframes lp-news{22%,42%{transform:translateY(-36px) rotate(5deg)}58%,82%{transform:translateY(-35px) rotate(-5deg)}}
 .lp-cup{width:53px;left:15px}
 .lp-sip .lp-cup{animation:lp-sip 3.6s steps(34)}
 @keyframes lp-sip{20%,40%{transform:translate(-3px,-52px) rotate(43deg)}58%,71%{transform:translate(-16px,-45px) rotate(171deg)}76%,84%{transform:translate(-18px,-37px) rotate(190deg)}}
@@ -101,3 +101,4 @@
 .lp-c1 .lp-neck{z-index:1}
 .lp-c1 .lp-steal{z-index:2}
 .lp-c1.lp-grab .lp-neck{transform-origin:50% 94%}
+.lp-news,.lp-ha,.lp-rate{direction:rtl;unicode-bidi:isolate}

@@ -12,9 +12,9 @@ window.StagePreview={
    function draw(k){
      index++;count++;
      const kind=k||[1,2,7,3,4,5,6][index%7];
-     const ix=Math.floor(index/7)%30;
+     const ix=Math.floor(index/7)%MasrahQuestions[kind].length;
      const [prompt,key,value,art,level]=MasrahQuestions[kind][ix];
-     const q=s.currentRound={id:P7.uid(),number:count,kind,level,index:ix,startedAt:null,finishedAt:null,pausedMs:0,players:P7.roster(r).map(m=>m.id),value:value||0,duration:kind===2?7000:0,tries:{a:0,b:0},cool:{a:0,b:0},delta:{a:0,b:0},marks:{}};
+     const q=s.currentRound={id:P7.uid(),number:count,kind,level,index:ix,startedAt:null,finishedAt:null,pausedMs:0,players:P7.roster(r).map(m=>m.id),value:value||0,duration:kind===2?(8-level)*1000:0,tries:{a:0,b:0},cool:{a:0,b:0},delta:{a:0,b:0},marks:{}};
      r.card={prompt,key,art};r.answers={};r.order={a:[],b:[]};
      if(kind===3){
        r.card.items=key.split('|');r.order.a=r.card.items.map((_,i)=>i+1).reverse();r.order.b=[...r.order.a]

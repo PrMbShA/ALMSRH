@@ -104,7 +104,7 @@ function journey(){playRound(false);react('clear');
  road+='<span class="flag '+(i===r?'now':i<r?'past':'')+'" style="left:'+pos(i)+'%;top:'+y(i)+'%"><b>'+ (i<r?'✓':i+1)+'</b></span>'
  }
  journeyHTML='<div class="transition"><div class="buddy">'+snack([1,5,6,3,2,0,4][r%7],'live')+'</div><div class="paper"><div class="stars">✦　★　✦</div><div class="portrait">'+actor(old,'before')+actor(p,'after')+'</div><div class="road" style="--start:'+(r?pos(r-1):0)+'%;--end:'+pos(r)+'%;--a:'+y(Math.max(0,r-1))+'%;--b:'+y(r)+'%">'+road+'<div class="walker">'+actor(old,'before')+actor(p,'after')+'</div></div><div class="round">'+(g.tie?'كسر التعادل':'الجولة '+(r+1)+' من '+n)+'</div><h2>'+esc(list()[0])+'</h2><div class="flourish">━━　✦　━━</div></div></div>'
- localStorage.match=JSON.stringify(g)
+ localStorage[Pass349.key('match')]=JSON.stringify(g)
  app.innerHTML=journeyHTML+btn('تخطّي ◀','finishJourney()','skip')
  channel.postMessage(journeyHTML)
  sound(392)
@@ -301,9 +301,10 @@ const modes=[
  ['المحترفين','بلا تلميحات أو قدرات',20,4,5,false,false],
  ['الفوضى','قدرات خاصة وسرقة ومضاعفة',30,4,5,true,true]
 ]
-const pref=(k,d)=>{try{return JSON.parse(localStorage[k]||'null')??d}catch{return d}}
+const pref=(k,d)=>{try{return JSON.parse(localStorage[Pass349.key(k)]||'null')??d}catch{return d}}
 const groupName=i=>catalog[groups[i]-1]?.[1]||'خاصة'
 const favorites=new Set(pref('v2stars',[])),recent=new Set(pref('v2used',[]))
+window.addEventListener('masrah-history',e=>{recent.clear();for(const id of e.detail)recent.add(id)})
 const keyFor=i=>groups[i]+'#'+lists[i][0]
 let draft,picked=[],filter='all',focusGroup=0
 function chip(t,f,on){return btn(t,f,on?'hot':'')}
@@ -312,12 +313,17 @@ function scramble(values){
  for(let j=a.length-1;j>0;j--){let i=Math.floor(Math.random()*(j+1));[a[i],a[j]]=[a[j],a[i]]}
  return a
 }
+function suggest349(n,pool=lists.map((_,i)=>i)){
+ const old=[...recent],fresh=scramble(pool.filter(i=>!recent.has(keyFor(i))))
+ const past=pool.filter(i=>recent.has(keyFor(i))).sort((i,j)=>old.indexOf(keyFor(i))-old.indexOf(keyFor(j)))
+ return fresh.concat(past).slice(0,n)
+}
 function setup(keep=false,solo=false){channel.postMessage('بانتظار اختيار الفئات…');
  clearFX()
- if(!keep){draft={mode:0,count:solo?1:2,typed:solo||!room,names:['الفريق الأزرق','الفريق الأحمر','الفريق الأخضر','الفريق البنفسجي'],target:1,d:30,tries:5,trap:true,steal:false,double:false,powers:false,reveal:true};picked=[3,5,10,12,16]}
+ if(!keep){draft={mode:0,count:solo?1:2,typed:solo||!room,names:['الفريق الأزرق','الفريق الأحمر','الفريق الأخضر','الفريق البنفسجي'],target:1,d:30,tries:5,trap:true,steal:false,double:false,powers:false,reveal:true};picked=suggest349(5)}
  panel('<div class="setting"><h2>تجهيز المباراة</h2><div class="modes">'+modes.map(([title,note],i)=>'<button class="'+(draft.mode===i?'hot':'')+'" onclick="setMode('+i+')"><strong>'+title+'</strong><small>'+note+'</small></button>').join('')+'</div><label>عدد الفرق <select id="count" onchange="draft.count=+this.value;names()">'+[2,3,4].map(x=>'<option '+(draft.count===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label>المنافسة <select id="target" onchange="draft.target=+this.value">'+['مباراة واحدة','أول فريق يفوز مرتين','أول فريق يفوز 3 مرات'].map((t,i)=>'<option value="'+(i+1)+'" '+(draft.target===i+1?'selected':'')+'>'+t+'</option>').join('')+'</select></label><div id="teams"></div><section class="options"><label>ثواني الدور <input id="duration" type="number" min="0" max="120" value="'+draft.d+'" oninput="draft.d=+this.value"></label><label>المحاولات لكل فريق <select onchange="draft.tries=+this.value">'+numbers.slice(0,12).map(n=>'<option '+(n===draft.tries?'selected':'')+'>'+n+'</option>').join('')+'</select></label><br><small>نقاط الإجابة = رقم المركز × ١٠. صفر يوقف المؤقت. في السلسلة نختار الجولات التالية عشوائيًا، بالأولوية للفروع الجديدة.</small><div>'+[['trap','الفخاخ'],['steal','سرقة الإجابة'],['double','مضاعفة الأخيرة'],['powers','القدرات'],['reveal','إظهار الإجابات المتبقية بعد انتهاء الجولة']].map(([k,t])=>'<label><input type="checkbox" '+(draft[k]?'checked':'')+(k==='powers'&&draft.mode===2?' disabled':'')+' onchange="draft.'+k+'=this.checked">'+t+'</label>').join('')+'</div><small id="explain"></small></section><footer>'+btn('اختيار الجولات ◀','choose()','gold')+btn('دعوة الشاشات','tv()')+back+'</footer></div>')
  if(draft.count===1){
- if(!keep)draft.names[0]='اللاعب'
+ if(!keep)draft.names[0]=Pass349.name||'اللاعب'
  draft.steal=false;draft.target=1
  $('count').closest('label').remove();$('target').closest('label').remove()
  document.querySelector('.setting h2').textContent='تجهيز اللعب الفردي'
@@ -330,7 +336,7 @@ function names(){$('teams').innerHTML=draft.names.slice(0,draft.count).map((t,i)
 function setMode(i){
  const m=modes[i]
  Object.assign(draft,{mode:i,d:m[2],tries:m[3],trap:true,steal:m[5],powers:m[6],double:i===3})
- picked=[3,5,10,12,16].slice(0,m[4])
+ picked=suggest349(m[4])
  setup(true)
 }
 function choose(){
@@ -341,7 +347,7 @@ function choose(){
 }
 function library(){browse(false)}
 function browse(selecting){pageIndex=0;
- filter='all'
+ filter=selecting&&recent.size&&lists.some((_,i)=>!recent.has(keyFor(i)))?'new':'all'
  panel('<section class="library"><h2>'+(selecting?'اختر من جولة إلى 10 جولات':'مكتبة الفئات')+'</h2><input type="hidden" id="focus" value=""><div id="topics"></div><div class="tools"><select id="division" onchange="refresh()"></select><select id="compare" onchange="refresh()"><option value="">كل الترتيبات</option><option>أغلى</option><option>أكثر</option><option>أعلى</option><option>أقل</option><option>أكبر</option><option>أصغر</option><option>أطول</option><option>أفضل</option><option>بالأرقام</option></select><input id="find" type="search" placeholder="ابحث عن فئة أو فرع" oninput="refresh()"><select id="domain" onchange="refresh()"><option value="">كل المجالات</option>'+[...new Set(catalog.map(x=>x[0]))].map(s=>'<option>'+esc(s)+'</option>').join('')+'</select></div><div id="filters"></div><div id="shelfList"></div><div id="paging"></div>'+(selecting?'<div id="chosen"></div><footer>'+btn('ابدأ اللعب','startGame()','gold')+btn('عشوائي','randomPick()')+btn('مسح الاختيار','resetPick()')+btn('رجوع','setup(true)')+'</footer>':'<footer>'+btn('＋ قائمة خاصة','custom()','gold')+btn('دليل الفروع','directory()')+btn('استيراد','openImport()')+btn('تصدير قوائمي','saveExtras()')+back+'</footer>')+'</section>')
  divisions();refresh()
 }
@@ -352,7 +358,7 @@ function filtered(){
 function star(i){
  let id=keyFor(i)
  favorites.has(id)?favorites.delete(id):favorites.add(id)
- localStorage.v2stars=JSON.stringify([...favorites]);refresh()
+ localStorage[Pass349.key('v2stars')]=JSON.stringify([...favorites]);refresh()
 }
 let pageIndex=0,lastPool=''
 function sharedCategories(ids,total){
@@ -373,7 +379,7 @@ function refresh(){
 function pick(i){if(picked.includes(i))picked=picked.filter(x=>x!==i);else if(picked.length<10)picked.push(i);else return alert('الحد الأقصى عشر جولات.');refresh()}
 function moveUp(j){[picked[j-1],picked[j]]=[picked[j],picked[j-1]];refresh()}
 function resetPick(){picked=[];refresh()}
-function randomPick(){let pool=filtered();if(!pool.length)return alert('غيّر الفلتر أولًا.');picked=scramble(pool).slice(0,picked.length||modes[draft.mode][4]);refresh()}
+function randomPick(){let pool=filtered();if(!pool.length)return alert('غيّر الفلتر أولًا.');picked=suggest349(picked.length||modes[draft.mode][4],pool);refresh()}
 function detailsList(i){
  let [title,desc,items]=lists[i]
  panel('<h2>'+esc(title)+'</h2><small>'+esc(desc)+'</small>'+linkList(i)+'<details><summary>كشف الإجابات للهوست</summary><div class="inventory">'+items.map((n,j)=>'<div>'+(j+1)+' · '+esc(n)+' '+esc(valueOfRank(i,j))+(j>29?' (فخ)':'')+'</div>').join('')+'</div></details>'+btn('نسخ وتعديل','custom(-1,-1,'+i+')')+btn('المكتبة','library()')+back)
@@ -428,8 +434,9 @@ const tricks={boost:'مضاعفة',shield:'درع الفخ',again:'فرصة ثا
 const describe={boost:'تضاعف الإجابة الصحيحة. الحد الأعلى ضعف النقاط مع مضاعفة الجولة الأخيرة.',shield:'تحميك من خصم الفخ في هذه المحاولة فقط.',again:'تحصل على محاولة إضافية إذا أخطأت أو انتهى الوقت. عقوبة الفخ تبقى.'}
 const freshTeam=name=>({name,score:0,h:g.mode===2?0:3,ok:0,bad:0,traps:0,steals:0,best:0,spent:[]})
 function startGame(){
+ if(picked.some(i=>recent.has(keyFor(i)))&&!confirm('في اختيارك فئة سبق لعبها. تبي تعيدها؟'))return
  if(!picked.length)return alert('اختر فرعًا واحدًا على الأقل.')
- if(localStorage.match&&!confirm('استبدال المباراة المحفوظة؟'))return
+ if(localStorage[Pass349.key('match')]&&!confirm('استبدال المباراة المحفوظة؟'))return
  let names=draft.names.slice(0,draft.count).map(s=>s.trim())
  g={...draft,names,teams:[],rounds:[...picked],initial:[...picked],r:0,wins:names.map(()=>0),matchNo:1,roundLog:[]}
  g.teams=names.map(freshTeam)
@@ -438,10 +445,10 @@ function startGame(){
 function newRound(){
  prev=null
  Object.assign(g,{turn:0,used:{},over:false,stealing:false,hint:null,msg:'',left:g.tie?20:g.d,power:'',retry:false,base:g.teams.map(t=>t.score),between:false})
- recent.add(keyFor(g.rounds[g.r]));localStorage.v2used=JSON.stringify([...recent])
+ recent.delete(keyFor(g.rounds[g.r]));recent.add(keyFor(g.rounds[g.r]));localStorage[Pass349.key('v2used')]=JSON.stringify([...recent]);Cloud350.top(keyFor(g.rounds[g.r]))
  running=false;journey()
 }
-function resume(){g=JSON.parse(localStorage.match);prev=null;running=false;if(g.between)return showResults();render()}
+function resume(){g=JSON.parse(localStorage[Pass349.key('match')]);prev=null;running=false;if(g.between)return showResults();render()}
 function powersBar(){
  if(!g.powers||g.tie||g.over||g.stealing||g.retry)return ''
  const team=g.teams[current()]
@@ -499,15 +506,15 @@ function next(){
  if(winners.length>1){
   g.tie=winners
   let candidates=lists.map((_,i)=>i).filter(i=>!g.rounds.includes(i))
-  g.rounds.push(scramble(candidates)[0]??g.r%lists.length);return newRound()
+  g.rounds.push(suggest349(1,candidates)[0]??g.r%lists.length);return newRound()
  }
  prev=null;g.winner=winners[0];g.wins[g.winner]++;g.between=true
  g.finished=g.wins[g.winner]>=g.target
  const log=pref('v2records',[])
  log.unshift({date:Date.now(),mode:g.mode,teams:g.teams,winner:g.winner,rounds:g.roundLog,target:g.target,wins:g.wins})
- localStorage.v2records=JSON.stringify(log.slice(0,80))
- if(g.finished)delete localStorage.match
- else localStorage.match=JSON.stringify(g)
+ localStorage[Pass349.key('v2records')]=JSON.stringify(log.slice(0,80))
+ if(g.finished)delete localStorage[Pass349.key('match')]
+ else localStorage[Pass349.key('match')]=JSON.stringify(g)
  showResults();react('win')
 }
 function summary(row){
@@ -528,7 +535,7 @@ function seriesNext(){
 }
 function replay(){
  draft={...g,count:g.teams.length,names:[...g.names,'الفريق الأخضر','الفريق البنفسجي'].slice(0,4)}
- picked=g.initial.slice()
+ picked=suggest349(g.initial.length)
  draft.names=g.names.slice()
  while(draft.names.length<4)draft.names.push(['الأزرق','الأحمر','الأخضر','البنفسجي'][draft.names.length])
  const {mode,count,names,target,d,tries,trap,steal,double,powers,typed,reveal}=draft
@@ -746,13 +753,13 @@ function joinRoom(){
  if(!/^\d{6}$/.test(code))return $('warn').textContent='أدخل ستة أرقام'
  location.assign(inviteUrl(code))
 }
-const $=id=>document.getElementById(id),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),btn=(t,f,c='')=>'<button class="'+c+'" onclick="'+f+'">'+t+'</button>',back=btn('الرئيسية','home()'),colors=['#20638b','#ad3630','#29735a','#8456a1'],screenMode=!hostPage
+const $=id=>document.getElementById(id),esc=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),btn=(t,f,c='')=>'<button class="'+c+'" onclick="'+f+'">'+t+'</button>',back=btn('الرئيسية','home()'),colors=['#20638b','#ad3630','#29735a','#8456a1'],screenMode=!hostPage
 let g,prev,running=false,audio,muted=localStorage.mute=='1'
 let tension,track,decoded,inRound=false
 function warmMusic(){
  if(muted||typeof AudioContext==='undefined')return
  try{
- tension??=new AudioContext()
+ tension=tension??new AudioContext()
  if(tension.state!=='running')tension.resume().catch(()=>{})
  if(!decoded)decoded=tension.decodeAudioData(Uint8Array.from(atob([
 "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",
@@ -864,7 +871,7 @@ if(document.addEventListener)document.addEventListener('click',e=>{
  if(!tension||tension.state!=='running'){warmMusic();if(tension)tension.onstatechange=updateSound}
 },true)
 
-function sound(freq){if(muted)return;try{audio??=new AudioContext();let o=audio.createOscillator(),a=audio.createGain();o.frequency.value=freq;o.connect(a);a.connect(audio.destination);a.gain.value=.1;a.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.3);o.start();o.stop(audio.currentTime+.31)}catch{}}
+function sound(freq){if(muted)return;try{audio=audio??new AudioContext();let o=audio.createOscillator(),a=audio.createGain();o.frequency.value=freq;o.connect(a);a.connect(audio.destination);a.gain.value=.1;a.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.3);o.start();o.stop(audio.currentTime+.31)}catch{}}
 function panel(s){
  const active=s.includes('class="duel-stage"')&&s.includes('class="clock"')&&!s.includes('class="clock">انتهت الجولة')
  playRound(active)
@@ -877,7 +884,7 @@ function panel(s){
 
 function full(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
 function norm(x){return x.toLowerCase().replace(/[أآإ]/g,'ا').replace(/[\u064B-\u065F ـ]/g,'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c))}
-function home(){playRound(false);clearFX();running=false;channel.postMessage('انتظار بدء المباراة');app.innerHTML=actor(0,'heroActor')+'<nav>'+btn(muted?'تشغيل الصوت':'كتم الصوت','toggle()')+btn('⛶','full()')+'</nav><section class="hero"><small>✦　 TOP 30　 •　 V2.3.4　 ✦</small><div class="logo">مسرح <b>30</b></div>'+btn('ابدأ مباراة　◀','lobby()','gold')+(localStorage.match?btn('استكمال المباراة','resume()'):'')+btn('مكتبة الفئات','library()')+btn('شخصيات المسرح','gallery()')+btn('طريقة اللعب','rules()')+'<footer>'+btn('سجل المباريات','historyPage()')+btn('دخول بكود','guestForm()')+'</footer></section><div class="shelf"></div>';castHome()}
+function home(){playRound(false);clearFX();running=false;channel.postMessage('انتظار بدء المباراة');app.innerHTML=actor(0,'heroActor')+'<nav>'+btn(muted?'تشغيل الصوت':'كتم الصوت','toggle()')+btn('⛶','full()')+'</nav><section class="hero"><small>✦　 TOP 30　 •　 V2.3.4　 ✦</small><div class="logo">مسرح <b>30</b></div>'+btn('ابدأ مباراة　◀','lobby()','gold')+(localStorage[Pass349.key('match')]?btn('استكمال المباراة','resume()'):'')+btn('مكتبة الفئات','library()')+btn('شخصيات المسرح','gallery()')+btn('طريقة اللعب','rules()')+'<footer>'+btn(Pass349.name?'بطاقتي':'دخول بحساب','Pass349.open()')+btn('سجل المباريات','historyPage()')+btn('دخول بكود','guestForm()')+'</footer></section><div class="shelf"></div>';castHome()}
 function full(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
 function toggle(){muted=!muted;localStorage.mute=+muted;home()}
 function tv(){if(room)invite();else createRoom().then(()=>{if(room&&g&&!g.between&&$('answerKeys'))transmit(board())})}
@@ -891,7 +898,7 @@ function answerKeys(){
  }).join('')+'</div>'
 }
 function board(privateView=false){return actor(phase(g.r,g.rounds.length),'mini')+gameHeader()+'<small>'+(g.tie?'كسر التعادل':'الجولة '+(g.r+1)+' من '+g.rounds.length)+'</small><h2>'+esc(list()[0])+'</h2><small>'+esc(list()[1])+'</small><div>'+g.teams.map((t,i)=>'<span style="--c:'+colors[i]+'" class="team '+(!g.over&&i==current()?'active':'')+'">'+esc(t.name)+'　'+t.score+'</span>').join('')+'</div>'+stageSlot(g.duelEpoch)+(privateView&&!g.over?answerKeys():'<div class="grid" style="grid-template-columns:repeat('+(g.trap?7:6)+',1fr)">'+answers().map((a,i)=>i in g.used||(g.over&&g.reveal!==false)?'<div class="tile open" style="--c:'+(colors[g.used[i]]||'#6c4933')+'">'+(i+1)+' · '+esc(a)+(valueOfRank(g.rounds[g.r],i)?'<small class="rankValue">'+esc(valueOfRank(g.rounds[g.r],i))+'</small>':'')+'</div>':'<div class="tile">'+(i+1)+'</div>').join('')+'</div>')+esc(g.msg)+'<div class="clock">'+(g.over?'انتهت الجولة':(g.stealing?'سرقة • ':'دور ')+esc(g.teams[current()].name)+'　'+(g.d||g.tie||g.stealing?g.left+' ث':'')+(g.hint!=null?'　تلميح للمركز '+(g.hint+1)+' • '+esc(answers()[g.hint][0]):''))+'</div>'}
-function render(){const savedGuess=g.typed&&$('guess')?.value;g.duelEpoch??=Date.now();localStorage.match=JSON.stringify(g);let b=board();channel.postMessage(b);let own=g.typed?b:board(true);if(!g.over&&!g.typed){let pos=own.indexOf('<div class="statebar">إجابات الهوست'),clock=own.lastIndexOf('<div class="clock">');own=own.slice(0,pos)+own.slice(clock)+own.slice(pos,clock)}panel(own+(g.over?(g.reveal===false?'':linkList(g.rounds[g.r]))+btn('متابعة','next()','gold'):(g.typed?typedForm():'')+powersBar()+(g.d||g.stealing||g.tie?btn(running?'إيقاف مؤقت':'ابدأ الوقت','pauseGame()','gold'):'')+btn(g.typed?'تخطي (خصم ١٠٠)':'خطأ','judge(-1)')+(g.teams[current()].h&&!g.stealing&&!g.tie&&!g.retry?btn('تلميح ('+g.teams[current()].h+')','hint()'):'')+btn('مراجعة النقاط','review()')+btn('إنهاء الجولة','endEarly()'))+'<br>'+(prev?btn('تراجع','undo()'):'')+btn('الدعوة ↗','tv()')+back);if(savedGuess&&$('guess'))$('guess').value=savedGuess}
+function render(){const savedGuess=g.typed&&$('guess')?.value;g.duelEpoch=g.duelEpoch??Date.now();localStorage[Pass349.key('match')]=JSON.stringify(g);let b=board();channel.postMessage(b);let own=g.typed?b:board(true);if(!g.over&&!g.typed){let pos=own.indexOf('<div class="statebar">إجابات الهوست'),clock=own.lastIndexOf('<div class="clock">');own=own.slice(0,pos)+own.slice(clock)+own.slice(pos,clock)}panel(own+(g.over?(g.reveal===false?'':linkList(g.rounds[g.r]))+btn('متابعة','next()','gold'):(g.typed?typedForm():'')+powersBar()+(g.d||g.stealing||g.tie?btn(running?'إيقاف مؤقت':'ابدأ الوقت','pauseGame()','gold'):'')+btn(g.typed?'تخطي (خصم ١٠٠)':'خطأ','judge(-1)')+(g.teams[current()].h&&!g.stealing&&!g.tie&&!g.retry?btn('تلميح ('+g.teams[current()].h+')','hint()'):'')+btn('مراجعة النقاط','review()')+btn('إنهاء الجولة','endEarly()'))+'<br>'+(prev?btn('تراجع','undo()'):'')+btn('الدعوة ↗','tv()')+back);if(savedGuess&&$('guess'))$('guess').value=savedGuess}
 function approve(i){if(g.over)return;if(i in g.used)return alert('مكررة، جرب إجابة أخرى');if(confirm('اعتماد '+answers()[i]+'؟'))judge(i)}
 function pauseGame(){clearFX();running=!running;render()}
 function endEarly(){if(g.tie)return alert('أكمل دورة كسر التعادل.');if(confirm(g.reveal===false?'إنهاء الجولة وإبقاء الإجابات المتبقية مخفية؟':'كشف كل الإجابات وإنهاء الجولة؟')){running=false;g.over=true;prev=null;render()}}
@@ -901,5 +908,5 @@ function hint(){let t=g.teams[current()];if(!t.h||g.hint!=null||g.stealing||g.re
 
 function guestForm(){panel('<div class="lobby"><h2>شاشة العرض</h2>'+joinForm()+back+'</div>')}
 if(!hostPage)watch();else{home();bar();
-setInterval(()=>{if(running&&g.left>0){if(!--g.left)return judge(-1);localStorage.match=JSON.stringify(g);document.querySelector('.clock').innerHTML=board().split('class="clock">')[1].split('</div>')[0];channel.postMessage({clock:document.querySelector('.clock').innerHTML})}},1000)
+setInterval(()=>{if(running&&g.left>0){if(!--g.left)return judge(-1);localStorage[Pass349.key('match')]=JSON.stringify(g);document.querySelector('.clock').innerHTML=board().split('class="clock">')[1].split('</div>')[0];channel.postMessage({clock:document.querySelector('.clock').innerHTML})}},1000)
 }
