@@ -19,7 +19,7 @@ const badge=(name,cls='')=>`<span class="tag ${cls}">${name}</span>`;
 const icon=(pos='0% 0%',type='')=>`<i class="actor ${type}" style="background-position:${pos}" aria-hidden="true"></i>`;
 const card=(content,cls='')=>`<section class="sheet ${cls}">${content}</section>`;
 const intro=()=>`<div class="logo">${icon('100% 100%')}<div><small>مسرح 30</small><h1>${title}</h1></div></div>`;
-const foot=()=>`<footer><span>✦</span> <bdi>V3.5.3 ALPHA</bdi> <span>✦</span></footer>`;
+const foot=()=>`<footer><span>✦</span> <bdi>V3.5.4 ALPHA</bdi> <span>✦</span></footer>`;
 const back=()=>`<a class="back" href="./index.html">→ &nbsp; اختيار اللعبة</a>`;
 const homeBtn=()=>`<a href="./party7.html" class="btn pale">الرجوع للغرف</a>`;
 function paint(html,cls=''){
@@ -183,10 +183,10 @@ function board(){
  }else{
    // شاشة العرض لها سجل اتصال مثل اللاعبين. تحديد الدور هو الذي يختار محتوى الشاشة.
    if(screen&&k===2)main=`<div id="memory" class="stripart">${photo(k,c.art)}</div>`;
-   if(screen&&k===6)main=`<div class="rebus" dir="ltr">${puzzle(c.art)}</div>`;
+   if(screen&&k===6)main=`<div class="rebus" dir="ltr">${c.art.map((g,i)=>`<button type="button" class="ls-symbol" data-index="${i}" aria-label="تكبير الرمز ${i+1}">${puzzle([g])}</button>`).join('')}</div>`;
    if(screen&&k===7)main=`<div class="pict" id="mist" style="filter:blur(36px)">${photo(k,c.art)}</div>`;
    if(k===2&&!host)main+='<h3 id="memorize">احفظوا المشهد</h3>';
-   main+=`<p class="question" id="prompt">${P7.together(k)?'ممنوع الكلام • ':''}${esc(c.prompt)}</p>`;
+   if(k!==6||host)main+=`<p class="question" id="prompt">${P7.together(k)?'ممنوع الكلام • ':''}${esc(c.prompt)}</p>`;
    if(me?.team&&P7.visual(k))main+='<p class="help">شوفوا شاشة العرض</p>';
    if(host&&c.example)main+='<div class="key"><small>أمثلة للهوست فقط • تقبل إجابات أخرى</small><h3>'+esc(c.example)+'</h3><p class="help">تأكد من صلة الإجابات بالسؤال قبل اعتماد الحكم.</p></div>';
    if(host&&c.key)main+=`<div class="key"><small>الجواب الصحيح • خاص بالهوست${c.source?" • "+esc(c.source):""}</small><h3>${esc(c.key.split('|').join('، '))}</h3></div>`;
@@ -302,7 +302,7 @@ function tick(){
  const wait=me?.team?Math.ceil((Math.max(q.duration,q.cool[me.team])-ms)/1000):0;
  if(send){send.disabled=!connected||wait>0;send.textContent=wait>0?'انتظر '+wait+' ث':'إرسال الإجابة'+(k===7?' • باقي '+(2-q.tries[me.team]):'')}
  if(worth)worth.textContent=(role==='host'&&ms<q.duration?'الصورة ظاهرة • '+Math.ceil((q.duration-ms)/1000)+' ث • ':'')+P7.points(q,ms)+' نقطة'+(k===1||k===2?' • الخطأ −5':P7.together(k)?' • الخسارة −20':k===7?' • الوضوح '+Math.min(100,Math.floor(sec/30*100))+'٪':'');
- const mist=$('mist');if(mist)mist.style.filter='blur('+Math.max(0,36*(1-sec/30))+'px)';
+ const mist=$('mist');if(mist)mist.style.filter='blur('+Math.max(0,36*(mist.querySelector('.frame33')?.offsetWidth||385)/385*(1-sec/30))+'px)';
 }
 setInterval(tick,250);
 function update(r,m){

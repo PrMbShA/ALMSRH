@@ -21,10 +21,58 @@ window.LivingStage=(()=>{
  const quiet=()=>reduced.matches||active?.stage?.calm||active?.pausedAt;
  function fit(){
    if(!shell)return;
-   const scale=Math.min(innerWidth/1600,innerHeight/900);
+   const vw=innerWidth,vh=innerHeight;
+   if(!vw||!vh)return;
+   const scale=Math.min(vw/1600,vh/900),w=vw/scale;
+   shell.style.width=w+'px';
+   shell.style.setProperty('--ls-wing',Math.min(394,247+(w-1600)*.16)+'px');
+   shell.style.setProperty('--ls-wide',Math.min(1.35,w/1600));
+   // نوزع المقاعد على عرض الخشبة مع الحفاظ على نسب الوجوه.
+   const stretch=w/1600,seatScale=Math.min(1.32,stretch);
+   shell.querySelectorAll('.lp-chair').forEach((seat,i)=>{
+     seat.style.left=((i+.5)*w/12-68)+'px';
+     seat.style.transformOrigin='50% 100%';
+     seat.style.scale=seatScale;
+   });
+   shell.querySelectorAll('.lp-table').forEach((table,i)=>table.style.left=([122,510,808,1080,1468][i]*stretch)+'px');
+   shell.querySelectorAll('.ls-spark i').forEach((star,i)=>star.style.left=((i%2?w-210:0)+(i*41)%192)+'px');
    shell.style.transform='translate(-50%,-50%) scale('+scale+')';
    document.body.classList.toggle('ls-portrait',innerHeight>innerWidth);
  }
+ // التكبير محلي على شاشة العرض ولا يكشف نص التلميح.
+ let zoom=null,zoomRound=null,zoomIndex=0;
+ function dismiss(){
+   const old=zoom;zoom=null;zoomRound=null;
+   if(old){old.close();old.remove();root.querySelectorAll('.ls-symbol')[zoomIndex]?.focus({preventScroll:true})}
+ }
+ function enlarge(index){
+   const icons=[...root.querySelectorAll('.ls-symbol')];
+   if(!icons.length)return;
+   if(!zoom){
+     zoomRound=active.currentRound.id;
+     zoom=document.createElement('dialog');zoom.className='ls-viewer';zoom.setAttribute('aria-label','تكبير رموز السؤال');
+     zoom.innerHTML='<button type="button" class="ls-vclose" aria-label="إغلاق">×</button><button type="button" class="ls-vprev" aria-label="الرمز السابق">‹</button><div class="ls-enlarged"></div><button type="button" class="ls-vnext" aria-label="الرمز التالي">›</button><output dir="ltr" aria-live="polite"></output>';
+     document.body.append(zoom);
+     zoom.addEventListener('click',e=>{
+       if(e.target.closest('.ls-vprev'))enlarge(zoomIndex-1);
+       else if(e.target.closest('.ls-vnext'))enlarge(zoomIndex+1);
+       else dismiss();
+     });
+     zoom.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
+     zoom.addEventListener('keydown',e=>{
+       if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();enlarge(zoomIndex+(e.key==='ArrowRight'?1:-1))}
+     });
+     zoom.showModal();
+   }
+   zoomIndex=(index+icons.length)%icons.length;
+   zoom.querySelector('.ls-enlarged').replaceChildren(icons[zoomIndex].firstElementChild.cloneNode(true));
+   zoom.querySelector('output').textContent=(zoomIndex+1)+' / '+icons.length;
+   for(const b of zoom.querySelectorAll('.ls-vprev,.ls-vnext'))b.hidden=icons.length===1;
+ }
+ root.addEventListener('click',e=>{
+   const icon=e.target.closest('.ls-symbol');
+   if(icon&&shell)enlarge(Number(icon.dataset.index))
+ });
  function mount(){
    shell=document.createElement('div');shell.id='ls-screen';
    shell.innerHTML=frame;
@@ -33,6 +81,7 @@ window.LivingStage=(()=>{
    shell.append(root,$('mt-wings'));
    pit=TheaterPit.mount($('ls-pit'));
    addEventListener('resize',fit);
+   window.visualViewport?.addEventListener('resize',fit);
    fit();
  }
  const button=(key,label,arg='',cls='')=>`<button type="button" data-do="${key}" data-arg="${arg}" class="${cls}">${label}</button>`;
@@ -114,10 +163,13 @@ window.LivingStage=(()=>{
      const media=board.querySelector('#memory,#mist');
      const holder=document.createElement('div');holder.className='ls-photo';
      const text=document.createElement('div');text.className='ls-sidecopy';
-     const star=document.createElement('span');star.className='ls-emblem';star.textContent='✦';
+     const details=document.createElement('div');details.className='ls-details';
      if(media)holder.append(media);
-     text.append(star,...Array.from(board.children));
-     content.append(holder,text);content.classList.add('ls-visual');
+     for(const item of [...board.children]){
+       (item.id==='memorize'||item.id==='prompt'?text:details).append(item)
+     }
+     content.append(text,holder,details);content.classList.add('ls-visual');
+     content.classList.toggle('ls-gone',!!media?.hidden);
      if(k===2)content.classList.add('ls-memory');
    }else content.append(...Array.from(board.children));
    paper.append(content);board.append(paper);
@@ -226,11 +278,12 @@ window.LivingStage=(()=>{
    if(!shell)mount();
    connected=online;
    const s=active=r.party7State;
+   if(zoom&&(zoomRound!==s.currentRound?.id||s.currentRound?.kind!==6||!['playing','judging'].includes(s.phase)||s.pausedAt||s.over||!online))dismiss();
    pit.state(s);
    for(const k of ['actors','film','crowd'])shell.classList.toggle('ls-no-'+k,!enabled(s,k));
    shell.classList.toggle('ls-calm',enabled(s,'calm'));
    shell.classList.toggle('ls-frozen',!!s.pausedAt||!online);
-   shell.classList.toggle('ls-photo-round',[2,7].includes(s.currentRound?.kind)&&s.phase==='playing');
+   shell.classList.toggle('ls-photo-round',[2,7].includes(s.currentRound?.kind)&&['playing','judging'].includes(s.phase)&&!s.pausedAt);
    shell.classList.toggle('ls-preview',tour);
    shell.dataset.phase=s.over?'final':s.phase;
    shell.dataset.lead=s.teams.a.score===s.teams.b.score?'tie':s.teams.a.score>s.teams.b.score?'a':'b';
@@ -244,6 +297,8 @@ window.LivingStage=(()=>{
  function close(){
    if(!shell)return;
    removeEventListener('resize',fit);
+   window.visualViewport?.removeEventListener('resize',fit);
+   dismiss();
    document.body.classList.remove('ls-on','ls-portrait');
    document.body.prepend(root);window.Projector?.close();window.Scoop?.close();window.Felfool?.close();shell.remove();shell=null;pit.close();last={};menu=false
  }
