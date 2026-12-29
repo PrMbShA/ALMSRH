@@ -162,7 +162,7 @@ function teamReport(s,q){
    return `<div class="team-${t}">${esc(s.teams[t].name)} <bdi>${n>0?'+':''}${n}</bdi></div>`;
  }).join('')}</div>`;
 }
-rules.push('الدكتور مخ يختبركم! الهوست يقفل جوابه وكل ريّس يتوقعه سرًا. ممنوع الكلام.')
+rules.push('الهوست يختار إجابة حقيقية تنطبق على السؤال ويختمها. كل ريّس يتوقعها سرًا. ممنوع الكلام.')
 prizes.push('تطابق +30 • خطأ −5')
 function mindBoard(s,q,c){
  const seat=t=>`<div class="mh-seat team-${t}"><small>${esc(s.teams[t].name)}</small><strong id="mh-${t}">${q.tries[t]?'مختوم ✓':'…'}</strong></div>`
@@ -307,6 +307,7 @@ function controls(){
        ui+='<p>الجواب • <bdi>'+fmt9(room.card.key)+'</bdi> '+esc(q.unit)+' • <a target="_blank" rel="noopener noreferrer" href="'+esc(room.card.source)+'">المصدر</a></p>';
        ui+=q.open?button('nearPay','اعتماد النقاط','gold wide',q.id):button('nearShow',q.show?'العداد يدور…':'كشف التوقعات','gold wide',q.id,!!q.show||!q.tries.a||!q.tries.b);
      }else if(k===8){
+       if(!q.lock&&room.card.example)ui+='<p class="help">اختر جوابًا حقيقيًا يطابق الشرط. الأمثلة للمساعدة فقط؛ يمكنك اختيار جواب آخر.</p><div class="private"><small>أمثلة للهوست فقط</small><p>'+esc(room.card.example)+'</p></div>';
        if(!q.lock)ui+='<label>جوابك السرّي<input id="reply" maxlength="60" autocomplete="off" value="'+esc(draft)+'"></label>'+button('mindLock','ختم الجواب نهائيًا','gold wide');
        else if(!q.show)ui+=button('mindShow','افتح الأظرف','gold wide','',!q.tries.a||!q.tries.b);
        else if(q.open)ui+='<p>اضغط لتصحيح الحكم قبل الاعتماد</p>'+['a','b'].map(t=>button('mindFlip',esc(s.teams[t].name)+(q.marks[t]?' +30':' −5'),q.marks[t]?'green':'red',t)).join('')+button('mindPay','اعتماد الحكم والنقاط','gold wide');
