@@ -236,13 +236,16 @@ window.LivingStage=(()=>{
    shell.dataset.lead=s.teams.a.score===s.teams.b.score?'tie':s.teams.a.score>s.teams.b.score?'a':'b';
    layout(r,tour);
    Presenters.direct(shell,s,clock||Date.now);
+   window.Felfool?.watch(shell,s,online);
+   window.Scoop?.watch(shell,s,online,clock||Date.now);
+   window.Projector?.watch(shell,s,online,clock||Date.now);
    react(s,r.members.filter(m=>P7.player(m)&&m.online).length,clock);
  }
  function close(){
    if(!shell)return;
    removeEventListener('resize',fit);
    document.body.classList.remove('ls-on','ls-portrait');
-   document.body.prepend(root);shell.remove();shell=null;pit.close();last={};menu=false
+   document.body.prepend(root);window.Projector?.close();window.Scoop?.close();window.Felfool?.close();shell.remove();shell=null;pit.close();last={};menu=false
  }
  return {options,show,close,toggleMenu,full,prank:n=>pit?.joke(n),hold:v=>pausedDemo=v};
 })();

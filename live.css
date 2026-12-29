@@ -217,3 +217,21 @@ body.ls-portrait:after{content:"لعرض أكبر، لفّ الجوال بالع
 #ls-screen.ls-preview .ls-tools #ls-menu{top:105px}
 #ls-screen.ls-photo-round .ls-spark,#ls-screen.ls-photo-round .ls-light{opacity:.58}
 #ls-screen .ls-id{word-spacing:1px}
+
+.ff-stage{position:absolute;left:0;bottom:172px;width:244px;height:371px;pointer-events:none;z-index:4}
+.ls-no-actors .ff-stage,.ff-rest .ff-stage,#ls-screen:not(.ff-rest):not(.sc-suspend-ff):has(.ff-stage) #mt-wings .mt-b{display:none!important}
+.ls-no-crowd .ff-stage{bottom:78px}
+
+/* V3.5.2 — جناح سكوب داخل حدود 16:9. لا يمسّ طبقة الأسئلة. */
+.sc-stage{display:none;position:absolute;right:2px;bottom:172px;width:242px;height:324px;z-index:4;pointer-events:none;contain:strict}
+#ls-screen.sc-active .sc-stage{display:block}
+#ls-screen.sc-active #mt-wings .mt-a{display:none!important}
+#ls-screen.sc-suspend-ff .ff-stage{display:none!important}
+#ls-screen.sc-suspend-ff #mt-wings .mt-b{display:block!important}
+#ls-screen[data-phase=intro].sc-suspend-ff #mt-wings .mt-a{display:none!important}
+#ls-screen.ls-no-actors .sc-stage,#ls-screen.ls-no-actors #mt-wings .mt-b{display:none!important}
+#ls-screen.ls-no-crowd .sc-stage{bottom:78px}
+/* يبقى كل العرض داخل الهامش الأيسر قبل لوحة السؤال عند x=247 */
+#ls-screen .pj-screen{position:absolute;left:0;bottom:174px;width:244px;height:282px;z-index:4;pointer-events:none}
+#ls-screen.ls-no-crowd .pj-screen{bottom:80px}
+#ls-screen .pj-screen[hidden],#ls-screen.ls-no-actors .pj-screen,#ls-screen.pj-on .ff-stage,#ls-screen.pj-on #mt-wings .mt-b{display:none!important}

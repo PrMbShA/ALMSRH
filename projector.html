@@ -1,0 +1,51 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>بروفة العم بروجكتر • مسرح 30</title>
+<style>
+@font-face{font-family:Kufi;src:url(NotoKufiArabic-Bold.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#1f1010;color:#ffe9bf;font:14px Kufi,Tahoma,sans-serif;background-image:radial-gradient(ellipse at 63% 15%,#67221c,transparent 65%)}button,input{font:inherit}button,a{cursor:pointer;text-decoration:none;background:#44251f;color:#ffeac0;border:1px solid #a2744e;border-radius:8px;padding:7px 12px;font-size:12px}button:hover,a:hover,button:focus-visible{outline:2px solid #ffd388}button[aria-pressed=true],.sel{background:#176458;color:#fff6d9;border-color:#e1c387}main{width:min(1190px,95%);margin:0 auto;padding:20px 0}header,.row,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:15px}h1{margin:0;font-size:clamp(22px,3.8vw,38px);text-shadow:0 4px #22110b}small{color:#e4ba74}article{display:grid;grid-template-columns:1.46fr 1fr;gap:17px;align-items:start}
+.screen{position:relative;isolation:isolate;aspect-ratio:16/10;background:#69291e url(stage-background.webp) center/cover;border:5px double #ebb766;border-radius:18px;overflow:hidden;box-shadow:0 10px 26px #0d070644}
+.screen:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 66%,#ffdaa534,#24060059 80%)}canvas{position:absolute;height:99%;left:50%;bottom:0;transform:translateX(-50%);filter:drop-shadow(1px 3px 3px #210e0877)}
+.strip{background:#1b100e;display:flex;align-items:center;justify-content:space-between;padding:9px 14px;border-block:2px dashed #9b7246;margin:10px 0}.strip b{color:#ffdb8f}.row button{flex:auto}.desk,aside{background:#2b1916;padding:14px;border:1px solid #8d593c;border-radius:15px}aside{background:#f3d69f url(paper345.svg);color:#351911}.desk{margin-top:12px}label{display:grid;grid-template-columns:112px 1fr 51px;gap:8px;margin:7px 0;align-items:center;font-size:12px}input{accent-color:#deb065;direction:ltr;min-width:0;width:100%}output{direction:ltr;text-align:left;color:#ffd483}nav button{padding:5px 10px;color:#522415;background:#ffecc3;border-color:#bd925d}nav{padding-bottom:11px;border-bottom:2px dotted #af8052}#list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px;max-height:510px;overflow:auto;padding:3px}#list button{text-align:right;line-height:1.7;min-height:50px;border-color:#bc895a;background:#fff0ca;color:#351914}#list .sel{background:#a22f21;color:#ffe9be}#list button:hover{outline-color:#b96a30}#list button span{font:13px Georgia;float:left;opacity:.76}#fault{background:#952d23}h2{font-size:18px;margin:0 0 10px}
+@media(max-width:830px){article{grid-template-columns:1fr}.screen{aspect-ratio:16/9}main{padding:10px 0}.desk,aside{padding:10px}#list{max-height:315px}header{margin-bottom:8px}button{padding:6px 9px}.strip{margin:6px 0}label{grid-template-columns:95px 1fr 40px}.screen canvas{height:100%}}
+</style></head>
+<body><main><header><div><small>مسرح 30 • V3.5.3</small><h1>بروفة العم بروجكتر</h1></div><a href="./index.html">العودة للمسرح</a></header>
+<article><section><div class="screen"><canvas width="640" height="740" aria-label="العم بروجكتر وفرقته"></canvas></div>
+<div class="strip"><b id="title" aria-live="polite">استعداد</b><small id="state"></small></div>
+<div class="row"><button id="replay">إعادة</button><button id="pause">تثبيت اللقطة</button><button id="auto">عرض متتابع</button><button id="audio">تفعيل الصوت</button></div>
+<div class="desk"><div class="row"><button id="lamp">العدسة تلقائية</button><button id="fault">علّق الشريط!</button><button id="motion">تقليل الحركة</button></div>
+<label>سرعة البكرات<input id="rate" type="range" min="0" max="2.5" step=".1" value="1"><output id="speed">1×</output></label>
+<label>حرارة الجهاز<input id="heat" type="range" min="0" max="100" value="20"><output id="temp">20%</output></label></div>
+</section><aside><h2>مكتبة الأفلام</h2><nav></nav><div id="list"></div></aside></article></main>
+<script src="projector.js"></script><script>
+const $=id=>document.getElementById(id),scenes=Projector.scenes,nav=document.querySelector('nav');
+let group='الكل',muted=true,ctx,out,auto=false,paused=false,calm=matchMedia('(prefers-reduced-motion: reduce)').matches,last=32,light=null,delay=0;
+const a=Projector.actor(document.querySelector('canvas'),k=>{if(!muted)Projector.sound(ctx,out,k)},i=>{
+ $('title').textContent=scenes[i].title;document.querySelectorAll('#list button').forEach(b=>b.classList.toggle('sel',+b.value===i));delay=0
+});
+function press(id,value,txt){$(id).setAttribute('aria-pressed',String(value));$(id).textContent=txt}
+function pause(v){paused=v;a.paused=v;press('pause',v,v?'متابعة':'تثبيت اللقطة')}
+function autoplay(v){auto=v;press('auto',v,v?'إيقاف التتابع':'عرض متتابع')}
+function select(i){pause(false);last=i;a.play(i)}
+function rows(){return scenes.filter(s=>group==='الكل'||s.group===group)}
+function refresh(){
+ nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===group)));
+ $('list').replaceChildren();for(let s of rows()){
+ let b=document.createElement('button');b.value=s.id;b.classList.toggle('sel',a.id===s.id);b.textContent=s.title;let d=document.createElement('span');d.textContent=s.duration?s.duration+'s':'∞';b.append(d);b.onclick=()=>{autoplay(false);select(s.id)};$('list').append(b)
+ }}
+for(const g of new Set(['الكل',...scenes.map(s=>s.group)])){let b=document.createElement('button');b.textContent=g;b.onclick=()=>{group=g;refresh()};nav.append(b)}
+$('pause').onclick=()=>pause(!paused);$('replay').onclick=()=>select(last);
+$('auto').onclick=()=>{autoplay(!auto);if(auto){pause(false);if(calm){calm=false;motion()}select(rows().find(s=>s.id).id)}};
+$('audio').onclick=async()=>{try{if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();out=ctx.createGain();out.gain.value=.64;out.connect(ctx.destination)}await ctx.resume();muted=!muted;out.gain.value=muted?0:.64;press('audio',!muted,muted?'تفعيل الصوت':'كتم الصوت');if(!muted)Projector.sound(ctx,out,'start')}catch{$('audio').textContent='تعذّر تشغيل الصوت'}};
+function motion(){a.still=calm;press('motion',calm,calm?'استعادة الحركة':'تقليل الحركة');if(calm)autoplay(false)}
+$('motion').onclick=()=>{calm=!calm;motion()};
+$('fault').onclick=()=>{autoplay(false);select(11)};
+$('rate').oninput=e=>{a.rate=e.target.value;$('speed').textContent=e.target.value+'×'};
+$('heat').oninput=e=>{a.heat=e.target.value};
+$('lamp').onclick=()=>{light=light===null?true:light?false:null;a.lamp=light;$('lamp').textContent=light===null?'العدسة تلقائية':light?'العدسة مضاءة':'العدسة مطفأة'};
+motion();refresh();select(calm?0:32);
+const timer=setInterval(()=>{
+ if(document.hidden)return;let h=Math.round(a.heat);if(document.activeElement!==$('heat'))$('heat').value=h;$('temp').textContent=h+'%';
+ $('state').textContent=paused?'متوقّف':a.id===11?'إصلاح الشريط':h>75?'حرارة مرتفعة':h>55?'ضغط ميكانيكي':'تشغيل طبيعي';
+ if(auto&&!paused&&!a.id&&++delay>=6){let list=rows().filter(s=>s.id);select(list[(list.findIndex(s=>s.id===last)+1)%list.length].id)}
+},150);
+window.addEventListener('pagehide',e=>{if(!e.persisted){clearInterval(timer);a.close();ctx?.close()}});
+</script></body></html>

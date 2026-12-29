@@ -225,7 +225,17 @@ function create(onError,onState=()=>{}){
    }catch(e){onError('اضغط تفعيل الصوت على شاشة العرض بعد السماح بالصوت في المتصفح');return false}
  }
  function suspend(){if(ctx&&!stopped){paused=true;ctx.suspend().catch(()=>{})}}
+ // يمر صوت سكوب عبر ناقل المؤثرات نفسه، ويُزال المستمع عند الخروج.
+ function scoopFX(e){
+   if(stopped||paused||!enabled||!unlocked()||!latest?.sound?.effects||latest.stage?.actors===false||latest.stage?.calm||latest.pausedAt||document.hidden)return;
+   window.ScoopSound?.play(ctx,buses.effects,e.detail,.58)
+ }
+ function pjFX(e){if(enabled&&!paused&&!stopped&&unlocked()&&latest?.sound?.effects&&!document.hidden)window.Projector?.sound(ctx,buses.effects,e.detail)}
+ window.addEventListener("pj-sound",pjFX);
+ window.addEventListener('masrah-scoop-sfx',scoopFX);
  function close(){
+   window.removeEventListener("pj-sound",pjFX);
+   window.removeEventListener('masrah-scoop-sfx',scoopFX);
    stopped=true;session++;clearTimeout(ambientTimer);
    if(ctx){for(const p of players)try{p.src.stop()}catch(e){}ctx.close().catch(()=>{})}
    cache.clear()
