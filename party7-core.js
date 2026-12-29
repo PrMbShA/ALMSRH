@@ -1,7 +1,7 @@
 /* المنطق المستقل عن العرض والنقل. الهوست وحده يغيّر حالة الغرفة. */
 (function(scope){
 'use strict';
-const kinds=['','الجرس السريع','وش شفت؟','الترتيب','التوافق','الاختلاف','تخمين المعنى','الصورة المغبشة','في رأس الهوست'];
+const kinds=['','الجرس السريع','وش شفت؟','الترتيب','التوافق','الاختلاف','تخمين المعنى','الصورة المغبشة','في رأس الهوست','أقرب إجابة','التحقيق الجنائي'];
 const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
 const clean=(s,n=18)=>typeof s==='string'?s.replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,'').trim().replace(/\s+/g,' ').slice(0,n):'';
 const team=name=>({name,score:0,flipUsed:false});
@@ -80,6 +80,19 @@ function receive(r,m,msg,now=Date.now()){
  if(!q||msg.round!==q.id)return 'تغيّر السؤال';
  if(s.pausedAt||s.phase!=='playing'||!active(r,m.id))return 'المشاركة غير مفتوحة الآن';
  const k=q.kind;
+ if(k===10){
+ const t=m.team,text=clean(msg.text,250);
+ if(msg.action!=='answer'||s.bossLock[t]!==m.id||!text||msg.text.length>250)return 'أرسل استنتاجًا صالحًا';
+ if(q.closed||!timeLeft(q,now))return 'انتهى استقبال الحلول';
+ if(q.tries[t]>=2||r.queue.some(a=>a.team===t)||q.cool[t]>now)return 'انتظر التحكيم أو انتهاء المهلة';
+ r.queue.push({team:t,text,ticket:uid(),id:m.id,at:now});r.answers[m.id]={text};q.tries[t]++;touch(r);return '';
+ }
+ if(k===9){
+ const t=m.team,v=number9(msg.text);
+ if(msg.action!=='answer'||s.bossLock[t]!==m.id||q.tries[t])return 'التوقع مقفل';
+ if(!v||(+v<0&&q.unit!=='درجة مئوية'))return 'اكتب رقمًا صالحًا حتى خمس منازل عشرية';
+ r.guesses[t]=v;q.tries[t]=1;touch(r);return '';
+ }
  if(k===8){
  const t=m.team,v=clean(msg.text,60);
  if(s.bossLock[t]!==m.id)return 'للريّس فقط';
@@ -130,6 +143,15 @@ function finish(s,result,now){
 const bank=globalThis.MasrahQuestions;
 if(!bank||bank.length!==8||bank.slice(1).some(g=>g.length!==111))throw Error("questions33.js");
 bank.push([["شاورما دجاج أو لحم؟", "", 30, null, 1, "مسرح 30"], ["فريقك يفوز بالدوري أو المنتخب بكأس آسيا؟", "", 30, null, 1, "مسرح 30"], ["تعيش بدون قهوة أو بدون شاي؟", "", 30, null, 1, "مسرح 30"], ["تختار الطيران أو الاختفاء؟", "", 30, null, 1, "مسرح 30"], ["تسافر للماضي أو المستقبل؟", "", 30, null, 1, "مسرح 30"], ["تمسح إنستغرام أو يوتيوب؟", "", 30, null, 1, "مسرح 30"], ["البر ولا البحر؟", "", 30, null, 1, "مسرح 30"], ["تواجه فلفول أو تلعب ضد الدكتور مخ؟", "", 30, null, 1, "مسرح 30"], ["أول قطعة تاخذها من صحن المشويات؟", "", 30, null, 1, "مسرح 30"], ["وش لون السيارة اللي مستحيل تشتريها؟", "", 30, null, 1, "مسرح 30"], ["تختار حارس أو مهاجم يسدد آخر بلنتي؟", "", 30, null, 1, "مسرح 30"], ["تنقذ العم بروجكتر أو مستر سكوب؟", "", 30, null, 1, "مسرح 30"], ["تعيش سنة بدون مكيف أو بدون إنترنت؟", "", 30, null, 1, "مسرح 30"], ["تختار بيت على البحر أو فوق جبل؟", "", 30, null, 1, "مسرح 30"], ["فشار مالح أو كراميل؟", "", 30, null, 1, "مسرح 30"], ["تفضل تفوز بالحظ أو تتعادل بجدارة؟", "", 30, null, 1, "مسرح 30"], ["تختار ذاكرة قوية أو سرعة بديهة؟", "", 30, null, 1, "مسرح 30"], ["تختار رحلة للقمر أو قاع المحيط؟", "", 30, null, 1, "مسرح 30"], ["بيتزا بالأناناس أو بدون؟", "", 30, null, 1, "مسرح 30"], ["تنام بدري أو تسهر للفجر؟", "", 30, null, 1, "مسرح 30"], ["تبدّل صوتك بصوت الميكروفون أو شكلك بفلفول؟", "", 30, null, 1, "مسرح 30"], ["تحذف الشتاء أو الصيف؟", "", 30, null, 1, "مسرح 30"], ["مين من الموجودين بيضيع حتى مع الخرائط؟", "", 30, null, 2, "مسرح 30"], ["مين أول واحد يضحك في موقف جدي؟", "", 30, null, 2, "مسرح 30"], ["مين تعطيه مفتاح خزنة المسرح؟", "", 30, null, 2, "مسرح 30"], ["مين ممكن يخسر مسابقة عن نفسه؟", "", 30, null, 2, "مسرح 30"], ["مين من الموجودين يطلب أكل بعد العشاء مباشرة؟", "", 30, null, 2, "مسرح 30"], ["مين يبيع الفريق مقابل وجبة؟", "", 30, null, 2, "مسرح 30"], ["مين يصلح يعلّق على سباق سلاحف؟", "", 30, null, 2, "مسرح 30"], ["مين يقول خمس دقايق وهو توه صاحي؟", "", 30, null, 2, "مسرح 30"], ["مين لو صار حكم يطرد الفريقين؟", "", 30, null, 2, "مسرح 30"], ["مين يقدر يقنعك إن الطماطم زرقاء؟", "", 30, null, 2, "مسرح 30"], ["مين تتوقع ينسى اسمه لحظة ضغط الجرس؟", "", 30, null, 2, "مسرح 30"], ["مين ممكن يفاوض البقال على سعر علك؟", "", 30, null, 2, "مسرح 30"], ["مين يحتاج حكم فيديو لكل سالفة؟", "", 30, null, 2, "مسرح 30"], ["مين بيشتري تذكرة لحفلة هو منظمها؟", "", 30, null, 2, "مسرح 30"], ["مين أكثر واحد بيسوي نفسه فاهم السؤال؟", "", 30, null, 2, "مسرح 30"], ["مين يفتح مطعم وما يعرف يطبخ؟", "", 30, null, 2, "مسرح 30"], ["مين ينام في أول عشر دقايق من فيلم اختاره بنفسه؟", "", 30, null, 2, "مسرح 30"], ["مين من الموجودين يخترع عذر لو فاز؟", "", 30, null, 2, "مسرح 30"], ["مين يخاف من صوت الإشعار في جواله؟", "", 30, null, 2, "مسرح 30"], ["مين تختاره سفير الأرض عند الفضائيين؟", "", 30, null, 2, "مسرح 30"], ["مين يتوه في بيته لو انطفى النور؟", "", 30, null, 2, "مسرح 30"], ["مين لو مسك المسرح يغير اسمه على طول؟", "", 30, null, 2, "مسرح 30"], ["اذكر لاعبًا أرجنتينيًا.", "", 30, null, 3, "مسرح 30"], ["اذكر لاعبًا برازيليًا غير نيمار ورونالدو ورونالدينيو.", "", 30, null, 3, "مسرح 30"], ["اذكر لاعبًا مشهورًا بقصة شعر غريبة.", "", 30, null, 3, "مسرح 30"], ["اذكر لاعبًا كان مستقبله واعدًا ولم يصل إلى التوقعات.", "", 30, null, 3, "مسرح 30"], ["اذكر لاعبًا تتوقع أن يكون مدربًا سيئًا.", "", 30, null, 3, "مسرح 30"], ["اذكر لاعبًا لو كان شريرًا في فيلم سينمائي سيناسب الدور.", "", 30, null, 3, "مسرح 30"], ["اذكر ناديًا لا تتمنى اللعب معه.", "", 30, null, 3, "مسرح 30"], ["اذكر لاعبًا مشهورًا تعتقد أنه مبالغ في تقديره.", "", 30, null, 3, "مسرح 30"], ["اذكر لاعبًا تختاره ليمثلك في ركلة جزاء مصيرية.", "", 30, null, 3, "مسرح 30"], ["اذكر لاعبًا اعتزل وتتمنى عودته.", "", 30, null, 3, "مسرح 30"], ["اذكر لاعبًا تتمنى ألا يسدد الركلة الحرة لفريقك.", "", 30, null, 3, "مسرح 30"], ["اذكر شخصية شريرة تستحق مسلسلًا خاصًا بها.", "", 30, null, 3, "مسرح 30"], ["اذكر أكلة لا تستحق شهرتها.", "", 30, null, 3, "مسرح 30"], ["اذكر شيئًا تشتريه ثم تندم عليه.", "", 30, null, 3, "مسرح 30"], ["اذكر شيئًا يستفزك بدون سبب واضح.", "", 30, null, 3, "مسرح 30"], ["اذكر تطبيقًا يمكنك حذفه للأبد.", "", 30, null, 3, "مسرح 30"], ["اذكر أكلة لا يمكن أن تأكلها حتى لو كنت جائعًا.", "", 30, null, 3, "مسرح 30"], ["اذكر أسوأ عذر للتأخر عن موعد.", "", 30, null, 3, "مسرح 30"], ["اذكر شيئًا لو أصبح مجانيًا للجميع ستحدث فوضى.", "", 30, null, 3, "مسرح 30"], ["اذكر شيئًا لا تتمنى استعارته من صديق.", "", 30, null, 3, "مسرح 30"], ["اذكر دولة تختار العيش فيها لمدة سنة.", "", 30, null, 3, "مسرح 30"], ["اذكر شيئًا يضيّع وقتك دون أن تشعر.", "", 30, null, 3, "مسرح 30"], ["اذكر كلمة تستخدمها أكثر من اللازم.", "", 30, null, 3, "مسرح 30"], ["اذكر شخصية لا تتمنى أن تكون جارًا لك.", "", 30, null, 4, "مسرح 30"], ["اذكر فيلمًا مشهورًا لم يعجبك.", "", 30, null, 4, "مسرح 30"], ["اذكر ممثلًا يصلح أن يكون زعيم عصابة.", "", 30, null, 4, "مسرح 30"], ["اذكر شخصية سينمائية تختارها لإنقاذك.", "", 30, null, 4, "مسرح 30"], ["اذكر شخصية كرتونية مستحيل تثق فيها.", "", 30, null, 4, "مسرح 30"], ["اذكر شخصية مشهورة تعتقد أنها غبية.", "", 30, null, 4, "مسرح 30"], ["اذكر لعبة مستحيل تنهيها مرة ثانية.", "", 30, null, 4, "مسرح 30"], ["اذكر شخصية من لعبة تختارها لتكون صديقك.", "", 30, null, 4, "مسرح 30"], ["اذكر فيلمًا لا تتمنى أن تعيش داخل عالمه.", "", 30, null, 4, "مسرح 30"], ["أي شخصية من شخصيات المسرح تتوقع أنها أكثر شخصية كاذبة؟", "", 30, null, 4, "مسرح 30"], ["من الشخصية التي تختارها لتكون محاميك؟", "", 30, null, 4, "مسرح 30"], ["من الشخصية التي لا تثق بها مع أموالك؟", "", 30, null, 4, "مسرح 30"], ["أي شخصية تتوقع أنها ستصبح مليونيرة؟", "", 30, null, 4, "مسرح 30"], ["أي شخصية تستحق الطرد من المسرح؟", "", 30, null, 4, "مسرح 30"], ["أي شخصية ستكون أسوأ لاعب في الجرس السريع؟", "", 30, null, 4, "مسرح 30"], ["من تتوقع أنه سرق فشار الجمهور؟", "", 30, null, 4, "مسرح 30"], ["أي شخصية تختارها لتصبح الهوست بدلًا منك؟", "", 30, null, 4, "مسرح 30"], ["من الشخصية التي ستتسبب في تدمير المسرح بالخطأ؟", "", 30, null, 4, "مسرح 30"], ["لو كانت البطاطس تتكلم، ما أول كلمة ستقولها؟", "", 30, null, 4, "مسرح 30"], ["لو أصبحت حيوانًا لمدة يوم، ماذا ستختار؟", "", 30, null, 4, "مسرح 30"], ["اذكر شيئًا غريبًا ممكن تحمله داخل جيبك.", "", 30, null, 4, "مسرح 30"], ["اذكر أسوأ شيء يمكن أن تجده داخل علبة فشار.", "", 30, null, 4, "مسرح 30"], ["اذكر حيوانًا لا تتمنى أن يكون بحجم سيارة.", "", 30, null, 5, "مسرح 30"], ["لو اختفت جميع الألوان ما عدا لون واحد، ماذا ستختار؟", "", 30, null, 5, "مسرح 30"], ["اذكر شيئًا سيكون مرعبًا لو بدأ فجأة يتكلم.", "", 30, null, 5, "مسرح 30"], ["لو فتحت مطعمًا فاشلًا عمدًا، ما الطبق الرئيسي؟", "", 30, null, 5, "مسرح 30"], ["اذكر شيئًا لا تتمنى أن يسقط عليك من السماء.", "", 30, null, 5, "مسرح 30"], ["لو اضطررت لاستبدال يدك بشيء من المطبخ، ماذا تختار؟", "", 30, null, 5, "مسرح 30"], ["اذكر أسوأ هدية يمكن أن تقدمها في مناسبة.", "", 30, null, 5, "مسرح 30"], ["لو كانت الثلاجة تستطيع الاحتفاظ بشيء واحد فقط، ماذا تختار؟", "", 30, null, 5, "مسرح 30"], ["لو اختفى شيء واحد من العالم للأبد، ماذا تختار؟", "", 30, null, 5, "مسرح 30"], ["اذكر شيئًا تتوقع أن الفضائيين لن يفهموه عن البشر.", "", 30, null, 5, "مسرح 30"], ["لو دخل لص إلى منزلك وطلب شيئًا غير المال، ماذا تتوقع أن يطلب؟", "", 30, null, 5, "مسرح 30"], ["لو أصبحت طعامًا لمدة يوم، ماذا تختار؟", "", 30, null, 5, "مسرح 30"], ["اذكر مهنة لا تتمنى أن يقوم بها قرد.", "", 30, null, 5, "مسرح 30"], ["لو كنت شبحًا، أين تختار أن تسكن؟", "", 30, null, 5, "مسرح 30"], ["لو لك حق تمنع صوت واحد في العالم وش تمنع؟", "", 30, null, 5, "مسرح 30"], ["وش أول شيء تشتريه لو صرت بحجم نملة؟", "", 30, null, 5, "مسرح 30"], ["أي اختراع حديث بتاخذه معك للعصر الحجري؟", "", 30, null, 5, "مسرح 30"], ["وش أغرب شيء ممكن يطلع من قبعة ساحر مبتدئ؟", "", 30, null, 5, "مسرح 30"], ["وش تسمي كوكب اكتشفته بالصدفة؟", "", 30, null, 5, "مسرح 30"], ["أي معلم عالمي تنقله لحارتكم؟", "", 30, null, 5, "مسرح 30"], ["لو تقدر تسأل حيوان عن سر واحد، أي حيوان تختار؟", "", 30, null, 5, "مسرح 30"], ["وش تحط بدل الشمعة فوق كيكة فلفول؟", "", 30, null, 5, "مسرح 30"]]);
+bank.push([["كم استغرق بولت في رقمه لسباق 100 م ببرلين 2009؟","9.58",0,"ثانية",4,"https://worldathletics.org/news/news/bolt-again-958-world-record-in-berlin-updat","رياضة"],["كم ارتفاع حلقة السلة في NBA؟","10",0,"قدم",1,"https://cdn.nba.com/teams/uploads/sites/1610612760/2022/10/explorers-activity-221101.pdf","رياضة"],["كم ارتفاع عارضة مرمى كرة القدم عن الأرض؟","2.44",0,"متر",4,"https://downloads.theifab.com/downloads/laws-of-the-game-202627-single-pages?l=en","رياضة"],["كم طول سباق الماراثون الرسمي؟","42.195",0,"كم",5,"https://www.worldathletics.org/en/disciplines/road-running/marathon","رياضة"],["كم هدف سُجّل في مونديال قطر؟","172",0,"هدف",2,"https://publications.fifa.com/en/annual-report-2022/2022-at-a-glance/fifa-world-cup-qatar-2022-summary","رياضة"],["كم دفع باريس لفسخ عقد نيمار عام 2017؟","222",0,"مليون يورو",2,"https://uk.investing.com/news/general-news/spains-la-liga-rejects-neymar-payment-over-psg-move--source-505557","رياضة"],["كم تبعد نقطة الجزاء عن خط المرمى؟","11",0,"متر",1,"https://theifab.com/laws/2025-26/the-field-of-play/","رياضة"],["كم هدف رسمي سجّل ميسي لبرشلونة؟","672",0,"هدف",3,"https://www.fcbarcelona.com/en/ficha/2214377/leo-messi","رياضة"],["كم كأس أوروبية للأندية الأبطال صار لريال مدريد بعد نهائي 2024؟","15",0,"لقب",1,"https://www.uefa.com/uefachampionsleague/news/028e-1b07e18d875a-ba78e4b9d9fc-1000--report-madrid-win-champions-league/","رياضة"],["كم مدة فيلم تايتانيك السينمائي بالدقائق؟","194",0,"دقيقة",2,"https://www.filmlinc.org/films/titanic/","ترفيه"],["كم هدف شهد مونديال البرازيل 2014؟","171",0,"هدف",2,"https://inside.fifa.com/tournaments/mens/worldcup/2018russia/news/march-9--wc-countdown-97-days-to-go-2932011","رياضة"],["كم مدة فيلم Interstellar السينمائي؟","169",0,"دقيقة",2,"https://www.bfi.org.uk/film/b07de850-8dd4-5fe1-a1e1-8d27fec041c1/interstellar","ترفيه"],["كم نصف قطر دائرة المنتصف في كرة القدم؟","9.15",0,"متر",4,"https://www.theifab.com/laws/latest/the-field-of-play/?side-menu-open=true","رياضة"],["متى صدر أول بلايستيشن في اليابان؟","1994",0,"سنة",3,"https://www.playstation.com/en-sa/playstation-history/1994-ps-one/","ترفيه"],["كم حلقة في مسلسل صراع العروش الأصلي؟","73",0,"حلقة",2,"https://www.westeros.org/GoT/Epi...","ترفيه"],["كم ترشيح أوسكار لفيلم عودة الملك؟","11",0,"ترشيح",1,"https://www.oscars.org/oscars/ceremonies/2004/memorable-moments?draft=live","ترفيه"],["ما عتبة المبيعات بالملايين التي أعلنت سوني وصول PS2 إليها؟","160",0,"مليون جهاز",2,"https://www.playstation.com/fr-fr/playstation-history/2000-ps2-psp/","ترفيه"],["كم أوسكار فاز بها تايتانيك؟","11",0,"جائزة",1,"https://www.oscars.org/oscars/ceremonies/1998/memorable-moments","ترفيه"],["كم عدد حلقات Breaking Bad؟","62",0,"حلقة",2,"https://en.wikipedia.org/wiki/List_of_Breaking_Bad_episodes","ترفيه"],["متى صدرت سوبر ماريو برذرز الأصلية في اليابان؟","1985",0,"سنة",3,"https://www.nintendo.com/jp/character/mario/en/history/smb/index.html","ترفيه"],["متى عُرض أول فيلم توي ستوري؟","1995",0,"سنة",4,"https://www.pixar.com/our-story","ترفيه"],["كم حلقة في Better Call Saul؟","63",0,"حلقة",2,"https://en.wikipedia.org/wiki/Better_Call_Saul","ترفيه"],["كم عمق تشالنجر ديب التقريبي حسب NOAA؟","10935",0,"متر",4,"https://oceanservice.noaa.gov/facts/oceandepth.html","جغرافيا"],["كم ارتفاع إيفرست بإعلان نيبال والصين 2020؟","8848.86",0,"متر",5,"https://www.guinnessworldrecords.com/world-records/highest-mountain?fb_comment_id=668761399911318_711633705624087","جغرافيا"],["كم طول سور الصين بجميع فروعه بمسح 2012؟","21196.18",0,"كم",5,"https://r.visitbeijing.com.cn/attraction/5","جغرافيا"],["كم مساحة روسيا وفق البنك الدولي؟","17098250",0,"كم²",5,"https://databank.worldbank.org/reports.aspx?country=RUS&source=2","جغرافيا"],["كم مساحة السعودية وفق بيانات البنك الدولي؟","2149690",0,"كم²",5,"https://databank.worldbank.org/id/7fab0830?Report_Name=Saudi-Arabia-Profile","جغرافيا"],["كم تستغرق سنة المريخ تقريبًا؟","687",0,"يوم أرضي",3,"https://www.nasa.gov/learning-resources/nasas-picture-dictionary-y/","فضاء"],["كم سنة أرضية تقريبًا تستغرق دورة نبتون حول الشمس؟","165",0,"سنة أرضية",2,"https://science.nasa.gov/neptune/neptune-facts/","فضاء"],["كم عضوًا بالأمم المتحدة بعد انضمام جنوب السودان 2011؟","193",0,"دولة",2,"https://www.un.org/about-us","جغرافيا"],["كم متوسط المسافة من الأرض للقمر؟","384400",0,"كم",5,"https://solarsystem.nasa.gov/moons/earths-moon/by-the-numbers/","فضاء"],["كم متوسط نصف قطر المشتري؟","69911",0,"كم",5,"https://science.nasa.gov/jupiter/jupiter-facts/","فضاء"],["كم متوسط بُعد زحل عن الشمس لأقرب عُشر مليار كم؟","1.4",0,"مليار كم",4,"https://science.nasa.gov/saturn/facts/","فضاء"],["كم متوسط نصف قطر الأرض؟","6371",0,"كم",4,"https://solarsystem.nasa.gov/planet-compare/","فضاء"],["كم تستغرق الزهرة للدوران حول محورها بالنسبة للنجوم؟","243",0,"يوم أرضي",2,"https://science.nasa.gov/venus/venus-facts/","فضاء"],["لأي طول قد يصل لسان الزرافة حسب حديقة سان دييغو؟","18",0,"بوصة",1,"https://animals.sandiegozoo.org/animals/giraffe?=___psv__p_43182308__t_w_","طبيعة"],["كم عمر الكون المقدّر لأقرب عُشر مليار سنة؟","13.8",0,"مليار سنة",5,"https://spaceplace.nasa.gov/big-bang/en/","فضاء"],["كم يستمر حمل الفيلة تقريبًا؟","22",0,"شهر",1,"https://animals.sandiegozoo.org/animals/elephant","طبيعة"],["كم قلب عند الأخطبوط؟","3",0,"قلب",1,"https://www.visitsealife.com/london/information/news/5-interesting-facts-about-octopus/","طبيعة"],["كم يومًا أرضيًا في سنة عطارد تقريبًا؟","88",0,"يوم أرضي",2,"https://spaceplace.nasa.gov/years-on-other-planets/sp/","فضاء"],["كم بلغ طول التمساح لولونغ؟","6.17",0,"متر",4,"https://www.guinnessworldrecords.com/world-records/117291-largest-crocodile-in-captivity-ever","طبيعة"],["كم بلغت سرعة الشاهين فريتفل في انقضاضه القياسي؟","242",0,"ميل/ساعة",2,"https://www.guinnessworldrecords.com/world-records/70929-fastest-bird-diving?fb_comment_id=932985633406493_1753306598041055%2F","طبيعة"],["كم ارتفاع شجرة جنرال شيرمان حسب خدمة المتنزهات؟","274.9",0,"قدم",5,"https://www.nps.gov/seki/learn/nature/sherman.htm","طبيعة"],["كم سنة كاملة عاشت القطة كريم باف؟","38",0,"سنة كاملة",1,"https://www.guinnessworldrecords.com/world-records/oldest-cat-ever?from=article_link","طبيعة"],["كم بلغ ارتفاع الكلب زيوس عند الكتف عام 2011؟","111.8",0,"سم",5,"https://www.guinnessworldrecords.com/news/icons/zeus-the-tallest-dog","طبيعة"],["كم فقرة في رقبة الزرافة عادة؟","7",0,"فقرة",1,"https://adminzoonooz.sandiegozoo.org/story-hub/zoonooz/when-longer-is-better","طبيعة"],["كم رجل للعنكبوت السليم؟","8",0,"رجل",1,"https://animals.sandiegozoo.org/animals/scorpion","طبيعة"],["كم بلغ طول الأفعى ميدوسا عند قياسها عام 2011؟","7.67",0,"متر",4,"https://www.guinnessworldrecords.com/world-records/longest-snake-ever-captivity-","طبيعة"],["كم ارتفاع جبل فوجي؟","3776",0,"متر",4,"https://www.japan.travel/en/fuji-guide/mt-fuji-more-than-a-mountain/","جغرافيا"],["كم جزيرة رئيسية في اليابان؟","4",0,"جزيرة",1,"https://www.mlit.go.jp/river/basic_info/english/land.html","جغرافيا"],["كم عين للنحلة بما فيها العيون البسيطة؟","5",0,"عين",1,"https://ask.ifas.ufl.edu/publication/4h419","طبيعة"],["كم أقصى عمق لبحيرة بايكال بالقياس الحديث؟","1642",0,"متر",3,"https://www.guinnessworldrecords.com/world-records/deepest-lake","جغرافيا"],["كم طول النيل بالتقدير الشائع؟","6650",0,"كم",4,"https://sis.gov.eg/en/egypt/tourism/landmarks/the-river-nile/","جغرافيا"],["كم شوط لُعب بمباراة إيسنر وماهو 2010؟","183",0,"شوط",2,"https://www.wimbledon.com/pdf/TheWimbledon_Compendium_2019.pdf","رياضة"],["كم ارتفاع كليمنجارو؟","5895",0,"متر",4,"https://www.nbs.go.tz/nbs/takwimu/references/2021_Tanzania_in_Figure_English.pdf","جغرافيا"],["كم الارتفاع الكلي لشلالات آنجل؟","979",0,"متر",3,"https://www.guinnessworldrecords.com/world-records/highest-waterfall","جغرافيا"],["متى افتُتحت قناة السويس؟","1869",0,"سنة",3,"https://www.suezcanal.gov.eg/English/About/SuezCanal/Pages/CanalHistory.aspx","تاريخ"],["متى سقط جدار برلين؟","1989",0,"سنة",3,"https://history.state.gov//milestones/1989-1992/fall-of-communism","تاريخ"],["متى مشى الإنسان على القمر لأول مرة؟","1969",0,"سنة",3,"https://www.nasa.gov/missions/apollo/apollo-11/apollo-11-mission-overview/","تاريخ"],["متى أُعلن توحيد المملكة العربية السعودية؟","1932",0,"سنة",3,"https://saudipedia.com/en/when-was-the-unification-of-saudi-arabia-officially-announced","تاريخ"],["في أي سنة بدأت الألعاب الأولمبية الحديثة؟","1896",0,"سنة",3,"https://stillmed.olympics.com/media/Documents/Olympic-Games/Factsheets/The-Games-of-the-Olympiad.pdf","تاريخ"],["متى غرقت تايتانيك؟","1912",0,"سنة",3,"https://www.si.edu/spotlight/titanic","تاريخ"],["متى اكتشف فريق هوارد كارتر مقبرة توت عنخ آمون؟","1922",0,"سنة",3,"https://egymonuments.gov.eg/en/monuments/tomb-of-tutankhamun/","تاريخ"],["متى سقطت القسطنطينية بيد العثمانيين؟","1453",0,"سنة",3,"https://www.encyclopedia.com/humanities/encyclopedias-almanacs-transcripts-and-maps/constantinople-fall","تاريخ"],["كم طول الفتحة الرئيسية لجسر البوابة الذهبية؟","4200",0,"قدم",4,"https://www.goldengate.org/bridge/bridge-operations/","هندسة"],["متى تأسست الأمم المتحدة؟","1945",0,"سنة",3,"https://www.un.org/about-us","تاريخ"],["كم ارتفاع برج خليفة؟","828",0,"متر",3,"https://bk.emaar.com/en/assets/FACT-SHEET.pdf","هندسة"],["كم ارتفاع برج إيفل بعد إضافة هوائي 2022؟","330",0,"متر",3,"https://www.toureiffel.paris/en/news/history-and-culture/300-330-meters-story-towers-height","هندسة"],["كم طول جسر الملك فهد تقريبًا؟","25",0,"كم",1,"https://saudipedia.com/en/king-fahd-causeway","هندسة"],["متى أُطلق سبوتنيك 1؟","1957",0,"سنة",3,"https://www.nasa.gov/history/65-years-ago-sputnik-ushers-in-the-space-age/","تاريخ"],["كم طول بوينغ 747-8 لأقرب عُشر متر؟","76.3",0,"متر",5,"https://www.boeing.com/content/dam/boeing/boeingdotcom/company/about_bca/startup/pdf/historical/747-8I_-_passenger.pdf","هندسة"],["كم ارتفاع تمثال الحرية من الأرض حتى الشعلة لأقرب قدم؟","305",0,"قدم",3,"https://www.nps.gov/places/000/statue-front.htm","هندسة"],["كم السعة القصوى المعتمدة لركاب A380؟","853",0,"راكب",3,"https://www.airbus.com/en/products-services/commercial-aircraft/passenger-aircraft/a380","هندسة"],["كم بروتونًا في نواة الذهب؟","79",0,"بروتون",2,"https://periodic-table.rsc.org/element/79/Gold","علوم"],["كم عظمة في هيكل الإنسان البالغ عادة؟","206",0,"عظمة",2,"https://bionumbers.hms.harvard.edu/bionumber.aspx?id=102383&s=n&v=2","علوم"],["كم سن دائم مع أضراس العقل في الطقم الكامل؟","32",0,"سن",1,"https://www.merckmanuals.com/home/multimedia/image/identifying-the-permanent-adult-teeth","علوم"],["كم سرعة الضوء في الفراغ بالمتر في الثانية؟","299792458",0,"متر/ث",5,"https://www.nist.gov/pml/owm/si-units-length","علوم"],["كم طابقًا في برج خليفة بحسب إعمار؟","163",0,"طابق",2,"https://www.emaar.com/en/other-emaar-businesses/burj-khalifa","هندسة"],["ما العدد الذري للأوغانيسون؟","118",0,"عنصر",2,"https://periodic-table.rsc.org/element/118/","علوم"],["كم درجة الصفر المطلق بالمئوي؟ اكتب الإشارة السالبة.","-273.15",0,"درجة مئوية",5,"https://www.titech.ac.jp/english/public-relations/about/stories/absolute-zero","علوم"],["كم حجرة في قلب الإنسان؟","4",0,"حجرة",1,"https://www.medlineplus.gov/ency/imagepages/19612.htm","علوم"],["كم زوج كروموسومات في الخلية الجسدية البشرية المعتادة؟","23",0,"زوج",1,"https://www.medlineplus.gov/genetics/understanding/basics/howmanychromosomes/","علوم"],["كم زوج أضلاع عند الإنسان عادة؟","12",0,"زوج",1,"https://www.ncbi.nlm.nih.gov/sites/books/NBK538328/","علوم"],["كم تسارع الجاذبية قرب سطح الأرض لأقرب عُشر؟","9.8",0,"متر/ث²",4,"https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/earth/","علوم"],["كم سعر آيفون 4 جيجا عند إطلاقه الأمريكي مع العقد؟","499",0,"دولار",3,"https://www.apple.com/newsroom/2007/06/28iPhone-Premieres-This-Friday-Night-at-Apple-Retail-Stores/","تقنية"],["كم مل في الجالون السائل الأمريكي لأقرب مل؟","3785",0,"مل",4,"https://www.ams.usda.gov/sites/default/files/media/Pickles_Inspection_Aid_72%5B1%5D.pdf","يوميات"],["كم بت في عنوان IPv4؟","32",0,"بت",1,"https://www.ripe.net/about-us/press-centre/understanding-ip-addressing/","تقنية"],["كم بكسل في صورة UHD بدقة 3840 × 2160؟","8294400",0,"بكسل",5,"https://unepccc.org/wp-content/uploads/sites/2/2016/04/2014-11-eu-electronic-displays-paper.pdf","تقنية"],["متى أُتيح الويب للجمهور على الإنترنت؟","1991",0,"سنة",3,"https://home.cern/science/computing/the-birth-of-the-web/short-history-web?trk=public_post_comment-text","تقنية"],["متى رُفع أول فيديو على يوتيوب؟","2005",0,"سنة",4,"https://www.guinnessworldrecords.com/world-records/109112-first-video-uploaded-to-youtube","تقنية"],["كم سعة أصغر نسخة آيفون عند إطلاقه الأمريكي؟","4",0,"جيجابايت",1,"https://support.apple.com/en-gb/108044","تقنية"],["متى أُطلق PS3 باليابان؟","2006",0,"سنة",4,"https://www.playstation.com/en-us/playstation-history/2007-ps3-ps-vita/","تقنية"],["كم يساوي الرطل الدولي بالجرام لأقرب خمس خانات عشرية؟","453.59237",0,"جرام",5,"https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication1020-1.pdf","يوميات"],["كم طول شارب رام سينغ عند قياسه عام 2010؟","4.29",0,"متر",4,"https://www.guinnessworldrecords.com/news/2019/9/10-of-the-worlds-biggest-hair-records-589939","غرائب"],["كم أونصة سائلة أمريكية بالجالون الأمريكي؟","128",0,"أونصة سائلة",2,"https://nvlpubs.nist.gov/nistpubs/hb/2026/NIST.HB.44-2026.pdf","يوميات"],["كم قطعة في دزينة الخباز الإنجليزية؟","13",0,"قطعة",1,"https://www.phrases.org.uk/meanings/bakers-dozen.html","يوميات"],["كم ثانية في سبعة أيام كاملة؟","604800",0,"ثانية",5,"https://pmc.ncbi.nlm.nih.gov/articles/PMC8659877/","يوميات"],["كم ملعقة طعام أمريكية في كوب أمريكي؟","16",0,"ملعقة",1,"https://www.inchcalculator.com/convert/cup-to-tablespoon/","يوميات"],["كم دقيقة في سنة كبيسة من 366 يومًا؟","527040",0,"دقيقة",5,"https://www.worldradiohistory.com/Archive-Other-Documments/Archive-Audels-Electric/Audels-XI-Mathematics-Calculations.pdf","يوميات"],["كم سنتيمتر في البوصة؟","2.54",0,"سم",4,"https://www.ars.usda.gov/arsuserfiles/oc/np/commercialstorage/commercialstorage.pdf","يوميات"],["كم وزن يقطينة مايكل جوردان الفائزة عام 2023؟","1246.9",0,"كجم",5,"https://www.guinnessworldrecords.com/world-records/504109-largest-fruit","غرائب"],["كم بلغ طول روبرت وادلو؟","272",0,"سم",3,"https://www.guinnessworldrecords.com/world-records/tallest-man-ever?source=blog","غرائب"],["كم قطعة في سفينة تايتانيك من ليغو رقم 10294؟","9090",0,"قطعة",4,"https://www.lego.com/en-us/service/building-instructions/10294","غرائب"],["كم مساحة بيتزا لوس أنجلوس القياسية في يناير 2023؟","1296.72",0,"م²",5,"https://www.guinnessworldrecords.com/world-records/largest-pizza?fb_comment_id=1000620773287543_1034018819947738","غرائب"],["كم مجموع أطوال أظافر ديانا أرمسترونغ في 2022 لأقرب جزء من مئة؟","13.06",0,"متر",4,"https://www.guinnessworldrecords.com/news/2023/11/the-dutchess-had-worlds-longest-nails-for-five-years-before-cutting-them-760944","غرائب"],["كم بيعت لوحة مخلّص العالم في 2017 لأقرب عُشر مليون شامل الرسوم؟","450.3",0,"مليون دولار",5,"https://www.christies.com/en/stories/the-last-da-vinci-salvator-mundi-e646f1b46c3b4ca1bcdba9cf751c7597","غرائب"],["كم سنة استمرت حازوقة تشارلز أوزبورن تقريبًا؟","68",0,"سنة",2,"https://www.guinnessworldrecords.com/news/2023/7/extreme-measures-person-with-68-year-attack-of-hiccups-took-to-try-and-stop-them-754877","غرائب"],["كم طول أنف محمد أوزيوريك بقياس 2010؟","8.8",0,"سم",4,"https://www.guinnessworldrecords.com/news/2021/11/i-have-been-blessed-mehmet-ozyurek-on-his-record-breaking-nose-683648","غرائب"],["كم طول قناة بنما تقريبًا؟","80",0,"كم",2,"https://pancanal.com/en/history-of-the-panama-canal/","هندسة"],["كم طول الجزء البحري من نفق المانش لأقرب عُشر؟","37.9",0,"كم",5,"https://www.eurostar.com/uk-en/travel-info/eurostar-experience/the-channel-tunnel","هندسة"],["كم بلغ طول شاندرا دانغي أقصر رجل موثّق؟","54.6",0,"سم",5,"https://www.guinnessworldrecords.com/world-records/67521-shortest-man-ever","غرائب"]]
+);
+bank.push(globalThis.Files362);
+function number9(x){
+ const v=clean(x,40).replace(/[٠-٩۰-۹]/g,c=>c.charCodeAt(0)&15).replace(/٫/g,'.').replace(/٬/g,',').replace(/−/g,'-');
+ if(!/^-?(?:\d{1,10}|\d{1,3}(?:,\d{3}){1,3})(?:\.\d{1,5})?$/.test(v))return '';
+ const n=Number(v.replaceAll(',',''));
+ return Math.abs(n)<=9999999999?String(n):''
+}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function candidates(r,k){
  const d=r.party7State.difficulty;
@@ -147,6 +169,8 @@ function draw(r,k,preferred){
  if(preferred?.length)available=preferred;
  const index=shuffle(available)[0], [prompt,key,value,art,level,source,example]=bank[k][index];
  const q=s.currentRound={number,id:uid(),kind:k,index,level,questionId:k+'-'+index,startedAt:null,pausedMs:0,finishedAt:null,players:[],value:value||0,duration:k===2?(8-level)*1000:0,tries:{a:0,b:0},cool:{a:0,b:0},delta:{a:0,b:0},marks:{}};
+ if(k===10)q.file=art;
+ delete r.guesses;if(k===9){q.unit=art;q.category=example;r.guesses={}}
  delete r.mind;r.card={prompt,key,art,source,example};r.answers={};r.queue=[];r.order={a:[],b:[]};
  if(k===3){
    const sorted=key.split('|'),items=shuffle([...sorted]);
@@ -182,7 +206,7 @@ const visual=k=>[2,6,7].includes(k);
 const hasScreen=r=>r.members.some(m=>m.role==='display'&&m.online);
 function missing(r,k){
  const players=roster(r).filter(m=>m.online);
- if(k===8&&!['a','b'].every(t=>players.some(m=>m.team===t&&m.role==='boss')))return 'نحتاج ريّسين';if(!players.length)return 'بانتظار دخول اللاعبين';
+ if(k>=8&&!['a','b'].every(t=>players.some(m=>m.team===t&&m.role==='boss')))return 'نحتاج ريّسين';if(!players.length)return 'بانتظار دخول اللاعبين';
  if(visual(k)&&!hasScreen(r))return 'بانتظار اتصال شاشة العرض';
  if(k!==1&&!together(k)){
    for(const t of ['a','b'])if(players.some(m=>m.team===t)&&!players.some(m=>m.team===t&&m.role==='boss'))
@@ -193,7 +217,7 @@ function missing(r,k){
 function next(r,now){
  const history=r.history||(r.history=[]);
  // ثلاث نسخ من كل فقرة تسمح بالتكرار، مع استبعاد الرابعة المتتالية.
- let pool=[1,2,3,4,5,6,7,8].filter(k=>!missing(r,k));
+ let pool=[1,2,3,4,5,6,7,8,9,10].filter(k=>!missing(r,k));
  if(!pool.length)return false;
  // استنفد جميع الأسئلة المتاحة قبل إعادة أي سؤال، حتى لو تغيّر عدد الأجهزة.
  const fresh=pool.filter(k=>candidates(r,k).some(i=>!r.used?.[k]?.includes(i)));
@@ -230,7 +254,7 @@ function begin(r,now){
  (r.used[q.kind]||(r.used[q.kind]=[])).push(q.index);
  r.history.push(q.kind);
  r.ownerHistory=(r.ownerHistory||[]).filter(id=>id!==q.questionId);r.ownerHistory.push(q.questionId);
- q.startedAt=now;s.phase='playing';s.until=0;s.hold='';
+ if(q.kind===10)q.deadline=now+q.file.sec*1000;q.startedAt=now;s.phase='playing';s.until=0;s.hold='';
 }
 function pause(s,now){s.pausedAt=now}
 function resume(s,now){if(s.currentRound?.show)s.currentRound.show+=now-s.pausedAt;
@@ -240,10 +264,48 @@ function resume(s,now){if(s.currentRound?.show)s.currentRound.show+=now-s.paused
  s.pausedAt=null;
 }
 // تُعاد قراءة المواعيد بعد عودة التبويب. لا نتخطى فقرة إذا تأخر مؤقت المتصفح.
+function timeLeft(q,now){return Math.max(0,q.frozen??(q.deadline-now))}
+function shut(q,now){q.frozen=timeLeft(q,now);q.closed=true}
+function investigate(r,action,arg,now){
+ const s=r.party7State,q=s.currentRound;
+ if(s.phase!=='playing'||arg?.id!==q.id||s.pausedAt)return 'تغيّرت القضية';
+ const left=timeLeft(q,now);
+ if(action==='filePause'&&!q.closed&&left){
+  if(q.frozen!=null){q.deadline=now+left;delete q.frozen}else q.frozen=left;
+ }else if(['file10','file20'].includes(action)&&!q.closed&&left){
+  const n=action==='file10'?10000:20000;
+  if(q.frozen!=null)q.frozen+=n;else q.deadline+=n;
+ }else if(action==='fileClose'&&!q.closed)shut(q,now);
+ else if(action==='fileYes'||action==='fileNo'){
+  const a=r.queue[0];if(!a||arg.ticket!==a.ticket)return 'تم تحكيم الإجابة';
+  r.queue.shift();delete r.answers[a.id];
+  if(action==='fileYes'){
+   shut(q,now);q.winner=a.team;award(s,a.team,q.value);r.queue=[];r.answers={};
+  }else{
+   q.cool[a.team]=now+3000;q.rejected=a.team;
+   if(q.tries.a===2&&q.tries.b===2&&!r.queue.length)shut(q,now);
+  }
+ }else if(action==='fileReveal'&&q.closed&&!r.queue.length){
+  q.solution=r.card.key;q.proof=r.card.source;q.replay=now;
+  finish(s,q.winner?'حلّها '+s.teams[q.winner].name+' • +'+q.value:'لم يحلّها أحد',now);
+  s.span=11000;if(!s.over)s.until=now+s.span;
+ }else return 'راجع المؤقت والإجابات المعلّقة';
+ touch(r);return ''
+}
+
 function advance(r,now=Date.now()){
  const s=r.party7State,k=s.currentRound?.kind;
  if(s.over||!k)return false;
  const q=s.currentRound;
+ if(k===10&&s.phase==='playing'&&!q.closed&&!timeLeft(q,now)){shut(q,now);touch(r);return true}
+ if(k===9&&s.phase==='playing'&&q.show&&!q.open&&!s.pausedAt&&now-q.show>=4200){
+ q.open=r.card.key;q.diff={};q.reward={};
+ const scaled=x=>Math.round(Number(x)*100000);
+ for(const t of ['a','b'])q.diff[t]=Math.abs(scaled(q.showcase[t])-scaled(q.open))/100000;
+ for(const t of ['a','b'])q.reward[t]=!q.diff[t]?30:q.diff[t]===Math.min(q.diff.a,q.diff.b)?20:0;
+ q.legend=q.level===5&&Object.values(q.reward).includes(30);
+ touch(r);return true
+ }
  if(k===8&&s.phase==='playing'&&q.show&&!q.open&&!s.pausedAt&&now>=q.show+4100){
  q.open=r.mind.key;
  for(const t of ['a','b'])q.marks[t]=normalize(q.open)===normalize(q.showcase[t]);
@@ -266,6 +328,21 @@ function advance(r,now=Date.now()){
 }
 function control(r,action,arg,now=Date.now()){
  const s=r.party7State,q=s.currentRound,k=q?.kind;
+ if(k===10){
+ if(action.startsWith('file'))return investigate(r,action,arg,now);
+ if((action==='pause'&&s.phase==='playing')||['correct','wrong','approve','toggle'].includes(action)||q.winner&&s.phase==='playing'&&['skip','final'].includes(action))return 'استخدم لوحة التحقيق';
+ }
+ if(action==='nearShow'||action==='nearPay'){
+ if(k!==9||arg!==q.id||s.phase!=='playing'||s.pausedAt)return 'الدور مغلق';
+ if(action==='nearShow'&&!q.show&&q.tries.a&&q.tries.b){q.show=now;q.showcase={...r.guesses}}
+ else if(action==='nearPay'&&q.open){
+ for(const t of ['a','b'])award(s,t,q.reward[t]);
+ const best=Math.min(q.diff.a,q.diff.b);
+ const win=q.reward.a===q.reward.b?'تعادل':s.teams[q.reward.a?'a':'b'].name;
+ finish(s,win+' • '+(q.legend?'إصابة أسطورية!':!best?'حتى الآلة انصدمت!':best/Math.max(1,Math.abs(+q.open))<.03?'عين الصقر!':q.reward.a===q.reward.b?'الآلة ترفض التصديق!':'الأقرب للرقم'),now)
+ }else return 'انتظر اكتمال الكشف';
+ touch(r);return ''
+ }
  if(action.startsWith('mind')){
  if(k!==8||s.phase!=='playing'||s.pausedAt||arg?.id!==q.id)return 'انتهى الدور';
  const v=clean(arg.v,60);
@@ -316,7 +393,7 @@ function control(r,action,arg,now=Date.now()){
    const count=options.count==null||options.count===''?s.limit:options.count;
    const d=options.difficulty??s.difficulty??0;
    if(!Number.isInteger(d)||d<0||d>5)return 'مستوى غير صالح';
-   if(!Number.isInteger(count)||count<0||count>888)return 'عدد الأسئلة غير صالح';
+   if(!Number.isInteger(count)||count<0||count>1110)return 'عدد الأسئلة غير صالح';
    s.difficulty=d;
    if(!next(r,now))return 'دخّل مشارك واحد على الأقل';
    s.limit=count;
@@ -375,9 +452,9 @@ function view(r,role){
    const {prompt,items,art,key}=r.card;
    Object.assign(card,{prompt,items});
    if(role==='display'&&visual(party7State.currentRound.kind)&&party7State.phase==='playing')card.art=art;
-   if(party7State.phase==='results')card.key=key;
+   if(party7State.phase==='results'&&(party7State.currentRound.kind!==10||party7State.currentRound.solution))card.key=key;
  }
  return {id,gameMode,code,title,local,rev,party7State,order,members,sent,answers,card};
 }
-scope.P7={advance,visual,missing,hasScreen,points,uid,kinds,create,player,roster,byId,member,active,questionKind,together,textKind,respondents,ready,touch,join,remove,receive,elapsed,control,view};
+scope.P7={timeLeft,advance,visual,missing,hasScreen,points,uid,kinds,create,player,roster,byId,member,active,questionKind,together,textKind,respondents,ready,touch,join,remove,receive,elapsed,control,view};
 })(typeof window==='undefined'?globalThis:window);

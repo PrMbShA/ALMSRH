@@ -1,8 +1,8 @@
 // مسرح 30 • مشغل العرض. لا ننشئ سياقًا صوتيًا على أجهزة التحكم أو اللاعبين.
 (function(){
 'use strict';
-const games=['','bell','recall','race','together','opposite','detective','fog','detective'];
-const loops=new Set(['lobby',...games.slice(1,7)]);
+const games=['','bell','recall','race','together','opposite','detective','fog','detective','counter','files'];
+const loops=new Set(['lobby','counter','files',...games.slice(1,7)]);
 const channels=['music','effects','crowd'];
 const short=new Set(['curtain','ding','laugh','applause','loss']);
 const foley=new Set('open close film gong page type splat chuckle roar giggle polite ovation gasp crash boo whistle'.split(' '));
@@ -41,6 +41,7 @@ function create(onError,onState=()=>{}){
  }
  function mix(s){
    for(const name of channels){
+     buses[name].gain.cancelScheduledValues(ctx.currentTime);
      const volume=s.sound[name]?(s.sound.levels[name]/100)*gains[name]:0;
      buses[name].gain.setTargetAtTime(volume,ctx.currentTime,.025);
    }
@@ -142,7 +143,9 @@ function create(onError,onState=()=>{}){
      if(left>.45)fx('open','effects',.68,Math.max(0,left-1.25));
    }
    if(same&&s.phase!=='results'){
-     if(q.kind===8&&q.show&&!before.show){fx('page','effects',.7);fx('page','effects',.7,.6);fx('film','effects',.25,1)}if(q.kind===8&&q.open&&!before.open)fx('gasp','crowd',.74);
+     if(q.kind===9&&q.legend&&!before.open){buses.music.gain.setTargetAtTime(0,ctx.currentTime,.03);buses.music.gain.setTargetAtTime(s.sound.music?s.sound.levels.music*gains.music/100:0,ctx.currentTime+1,.05);fx('ovation','crowd',1,1)}
+     if(q.kind>=8&&q.show&&!before.show){fx('page','effects',.7);fx('page','effects',.7,.6);fx('film','effects',.25,1)}if(q.kind>=8&&q.open&&!before.open&&!q.legend)fx('gasp','crowd',.74);
+     if(q.kind===10&&previous.sent>before.sent)fx('page','effects',.5);
      if(q.kind===3&&before.order!==previous.order)fx('page','effects',.56,0,.45);
      if(!before.revealed&&s.revealed)fx('page','effects',.85);
      else if(previous.sent>before.sent)fx('type','effects',.48,0,1.3);
@@ -152,6 +155,7 @@ function create(onError,onState=()=>{}){
    if(wrong&&!s.over)audience(true);
    lastBuzz=buzz;lastMiss=miss;
    if(s.phase==='results'&&lastResult!==q.id){
+     if(q.solution){fx('gasp','crowd',.4);fx('type','effects',.4,.6);fx('gong','effects',.55,2.4)}
      lastResult=q.id;
      if(ts-q.finishedAt<1700){
        const winner=q.delta.a>0||q.delta.b>0;
@@ -241,7 +245,7 @@ function create(onError,onState=()=>{}){
    if(ctx){for(const p of players)try{p.src.stop()}catch(e){}ctx.close().catch(()=>{})}
    cache.clear()
  }
- return {enable,sync,close,suspend,unlocked};
+ return {enable,sync,close,suspend,unlocked,fileBeat(n){if(ctx&&enabled&&!paused&&!stopped&&latest?.currentRound?.kind===10&&unlocked())fx('type','effects',.08+.018*(10-n),0,.3)}};
 }
 window.MasrahScore={scene,create};
 })();

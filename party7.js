@@ -31,19 +31,19 @@ function paint(html,cls=''){
 let limitDraft=null,difficultyDraft=null;
 function limitField(value){
  return `<label class="round-limit">عدد أسئلة المباراة
- <input id="limit" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="1 – 888" value="${esc(value||'')}" list="round-presets" aria-describedby="limit-hint">
- <datalist id="round-presets">${[5,10,15,20,21,25,30,40,50,70,105,111,154,161,210,333,555,888].map(n=>'<option value="'+n+'"></option>').join('')}</datalist>
- <small id="limit-hint">اكتب من ١ إلى ٨٨٨ أو اتركه فارغًا لإنهاء المباراة يدويًا.</small></label>
+ <input id="limit" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="1 – 1110" value="${esc(value||'')}" list="round-presets" aria-describedby="limit-hint">
+ <datalist id="round-presets">${[5,10,15,20,21,25,30,40,50,70,105,111,154,161,210,333,555,1110].map(n=>'<option value="'+n+'"></option>').join('')}</datalist>
+ <small id="limit-hint">اكتب من ١ إلى ١١١٠ أو اتركه فارغًا لإنهاء المباراة يدويًا.</small></label>
  <label class="round-limit">صعوبة الأسئلة
- <select id="difficulty">${levels.map((l,i)=>'<option value="'+i+'" '+(i===(difficultyDraft??room?.party7State?.difficulty??0)?'selected':'')+'>'+l+' · '+[888,183,176,177,176,176][i]+' سؤالًا</option>').join('')}</select>
+ <select id="difficulty">${levels.map((l,i)=>'<option value="'+i+'" '+(i===(difficultyDraft??room?.party7State?.difficulty??0)?'selected':'')+'>'+l+' · '+[1110,227,220,223,220,220][i]+' سؤالًا</option>').join('')}</select>
  <small>تبدأ الإعادة بعد نفاد الأسئلة المتاحة للمستوى والأدوار المتصلة.</small></label>`;
 }
 function readLimit(){
  const field=$('limit'),raw=field.value.trim();
  if(!raw)return 0;
  const value=Number(digits(raw));
- if(!/^[0-9٠-٩۰-۹]+$/.test(raw)||value<1||value>888){
-   say('اختر عددًا صحيحًا من ١ إلى ٨٨٨ أو اترك الحقل فارغًا');
+ if(!/^[0-9٠-٩۰-۹]+$/.test(raw)||value<1||value>1110){
+   say('اختر عددًا صحيحًا من ١ إلى ١١١٠ أو اترك الحقل فارغًا');
    field.focus();return null;
  }
  return value;
@@ -69,7 +69,7 @@ function home(){
  ${button('display','دخول شاشة العرض','pale','',file)}
  <p class="help">الريّس يحجز دوره بعد اختيار الفريق.</p>
  </form>`)}
- </div><p class="guide">٨ فقرات • ٨٨٨ سؤالًا • ٥ مستويات صعوبة</p>${foot()}`,'welcome');
+ </div><p class="guide">١٠ فقرات • ١١١٠ سؤالًا • ٥ مستويات صعوبة</p>${foot()}`,'welcome');
 }
 function waiting(message,failed=false){
  paint(`${intro()}${card(`<h2>${failed?'تعذّر الدخول':'نتصل بالغرفة'}</h2><div class="code">${esc(code)}</div><p>${esc(message)}</p>
@@ -177,6 +177,70 @@ function mindTick(q,s){
  if(!q.open&&dt>=1100)$('mh-status').textContent=Math.max(1,Math.ceil((4100-dt)/1000));
 }
 
+rules.push('كل ريّس يرسل رقمًا واحدًا بسرية. الأقرب يفوز حتى لو أرسل آخر واحد!')
+prizes.push('الأقرب +20 • مطابق +30 • بلا خصم')
+const fmt9=v=>Number(v).toLocaleString('en-US',{maximumFractionDigits:5})
+function nearBoard(q,c,s){
+ const side=t=>`<div class="mh-seat team-${t}"><small>${esc(s.teams[t].name)}</small><bdi dir="ltr">${q.show?fmt9(q.showcase[t]):q.tries[t]?'✓ مختوم':'•••'}</bdi>${q.open?'<small>الفرق <bdi>'+fmt9(q.diff[t])+'</bdi> • +'+q.reward[t]+'</small>':''}</div>`
+ let bar=''
+ if(q.open){
+ const x=[+q.showcase.a,+q.open,+q.showcase.b],l=Math.min(...x),h=Math.max(...x)
+ bar='<div class="nr-line" dir="ltr">'+x.map((v,i)=>'<i style="left:'+(l===h?50:4+92*(v-l)/(h-l))+'%;background:'+['#972d22','#edb142','#126356'][i]+';top:'+(-9+i*7)+'px"></i>').join('')+'</div>'
+ }
+ return `<section class="mh-box nr-box ${s.stage?.calm?'mh-still':''} ${q.legend?'nr-star':''}"><h3>${esc(c.prompt)}</h3><small>${esc(q.category)} • الإجابة بوحدة ${esc(q.unit)}</small><div class="mh-row">${side('a')}<div>${s.stage?.actors===false?'':'<div class="nr-man" aria-label="العم حسّاب"><i>◉ ◉</i><strong>⌁</strong></div>'}</div>${side('b')}</div><bdi id="nr-dial" dir="ltr">${q.open?fmt9(q.open):'???'}</bdi>${bar}${q.legend?'<b>★ إصابة أسطورية! ★</b>':''}</section>`
+}
+
+rules.push('حلّوا القضية • محاولتان للريّس • يقبل الهوست الشرح المختصر')
+prizes.push('٢٠ إلى ٥٠ نقطة')
+function exhibit(pic){
+ const n=pic.a.length;
+ return `<svg viewBox="0 0 ${80*n} 178" xmlns="http://www.w3.org/2000/svg">${[pic.a,pic.b].map((row,j)=>row.map((v,i)=>{
+ const symbol=['<circle r="21"/>','<path d="M0 -24L24 18H-24Z"/>','<rect x="-18" y="-18" width="36" height="36"/>','<path d="M0 -25L22 0L0 25L-22 0Z"/>'][v%4];
+ return `<g transform="translate(${40+80*i} ${34+104*j})" stroke="#38231e" stroke-width="3"><rect x="-36" y="-30" width="72" height="64" rx="5" fill="#fff2ce"/><g fill="${['#ba402a','#147569','#4166ac','#e8a524'][v>>2]}">${pic.mode===2?'<circle r="25" fill="#ffebbe"/><path d="M0 6V-21" stroke-width="5" transform="rotate('+v%4*90+')"/>':symbol}</g></g>${j?'':'<text x="'+(40+80*i)+'" y="96" fill="#fff4c6" text-anchor="middle" font-size="23">'+(i+1)+'</text>'}`
+ }).join('')).join('')}</svg>`
+}
+function fileView(s,q){
+ const f=q.file,done=q.solution,intro=s.phase==='intro';
+ return `<article class="cf ${s.stage?.calm?'still':''} ${f.secret?'secret':''} ${done?'solved':''}">
+ ${s.stage?.actors===false?'':'<div class="cf-wing"><i class="cf-clock"></i><i class="cf-lamp"></i><div class="lens" aria-label="أبو عدسة"></div><div class="cf-desk"><i></i></div></div>'}
+ <section><header>${f.secret?'ملف سرّي • ':''}${esc(f.title)}</header>
+ ${intro?'<strong>مع أبو عدسة • '+f.sec+' ثانية • '+q.value+' نقطة</strong>':done?`<div class="cf-trace">${f.clues.slice(0,3).map((v,i)=>'<span style="--i:'+i+'">'+esc(v)+'</span>').join('')}</div><strong>${esc(done)}</strong><div>${esc(q.proof)}</div><b class="cf-stamp">أُغلقت القضية</b> • ${esc(s.result)}${s.over?'<div>نهاية المباراة • '+esc(s.teams.a.score===s.teams.b.score?'تعادل':(s.teams.a.score>s.teams.b.score?s.teams.a:s.teams.b).name)+'</div>':countdown(s)}`:
+ `<div class="cf-clues">${f.clues.map(x=>'<div>'+esc(x)+'</div>').join('')}</div>
+ ${f.pic?'<button class="cf-pic" type="button" aria-label="تكبير الدليل">'+exhibit(f.pic)+'</button>':''}
+ <strong>${esc(f.ask)}</strong><small>${q.closed?(q.winner?'تم اعتماد حل • بانتظار الكشف':'انتهى الاستقبال • بانتظار التحكيم'):q.frozen!=null?'الوقت متوقف • الإجابات مفتوحة':''}</small>`}
+ </section></article>`
+}
+function fileControls(q,s){
+ const a=room.queue[0],b=(id,title,cls='gold',ticket='')=>button('file'+id,title,cls,ticket);
+ return card(`<h3>ملف الهوست • ${q.value} نقطة</h3><div class="private">${esc(room.card.key)}<p>${esc(room.card.source)}</p><small>اقبل أي صياغة تؤدي المعنى المطلوب</small></div>
+ <div class="line">${q.closed?'':b('Pause',q.frozen!=null?'استئناف العد':'تجميد الوقت')+b('10','+10 ث')+b('20','+20 ث')+b('Close','إغلاق الإجابات','red')}</div>
+ ${a?room.queue.map((v,i)=>`<div class="private" style="overflow-wrap:anywhere">${i+1} • ${esc(s.teams[v.team].name)}<p>${esc(v.text)}</p>${i?'':b('Yes','صح','green',v.ticket)+b('No','خطأ','red',v.ticket)}</div>`).join(''):q.closed?b('Reveal','كشف الحل','green wide'):'بانتظار الاستنتاجات'}
+ ${q.winner?'':button('skip','تجاوز القضية بلا نقاط','pale')+button('final','إنهاء المباراة','pale')}${LivingStage.options(s)}${mixer(s.sound)}`,'controls')
+}
+function fileTick(q,s,e){
+ const now=net?.time?.()||Date.now(),sec=Math.ceil(P7.timeLeft(q,now)/1000),wait=Math.ceil((q.cool[me?.team]-now)/1000);
+ if(s.phase==='playing'){
+ e.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');e.classList.toggle('cf-hot',sec<=10)
+ const b=$('cf-send');if(b){b.disabled=!connected||wait>0||!sec||q.closed;b.textContent=wait>0?'انتظر '+wait+' ث':'إرسال الاستنتاج • متبقي '+(2-q.tries[me.team])}
+ }
+ if(role==='display'&&s.phase==='playing'&&sec>0&&sec<=10&&q.frozen==null&&e.dataset.beat!==String(sec)){e.dataset.beat=String(sec);speaker?.fileBeat?.(sec)}
+ const el=root.querySelector('.lens');if(!el)return;
+ const wing=el.parentElement;
+ if(!wing.dataset.portrait){
+  wing.dataset.portrait='1';
+  const people=[['فلفول','ff00'],['سكوب','sc00'],['بروجكتر','pj00'],['الفشار',0],['الطماطم',4],['الذرة',5],['الناتشوز',3],['البطاطس',6]];
+  const faces=people.filter(([name])=>q.file.clues.join(' ').includes(name)).slice(0,3);
+  wing.querySelector('.cf-desk').innerHTML=faces.map(([name,p])=>'<i title="'+name+'" style="background-image:url(./'+(typeof p==='string'?p:'characters')+'.webp);background-size:'+(typeof p==='string'?'contain':'300% 300%;background-position:'+p%3*50+'% '+Math.floor(p/3)*50+'%')+'"></i>').join('')||'<i></i>';
+ }
+ const t=(now-(q.replay||q.startedAt||s.until-4000))/1000;
+ const i=s.stage?.calm||matchMedia('(prefers-reduced-motion: reduce)').matches?(q.solution?11:1):s.phase==='intro'?(t<1?9:0):q.solution?(t<1?5:t<2.3?8:11):q.winner?5:q.closed?4:q.rejected&&Math.max(...Object.values(q.cool))>now?7:sec<=5?6:[1,3,2,4,1,2,0,10][Math.abs(Math.floor(t/3))%8]
+ el.style.backgroundPosition=(i%4*100/3)+'% '+Math.floor(i/4)*50+'%'
+}
+root.addEventListener('click',ev=>{
+ const pic=ev.target.closest('.cf-pic');if(!pic)return;
+ const d=document.createElement('dialog');d.id='cf-dialog';d.innerHTML=pic.innerHTML+'<button>إغلاق</button>';document.body.append(d);d.onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal()
+})
+
 function board(){
  const s=room.party7State,q=s.currentRound,k=q?.kind,b=s.buzz,c=room.card;
  const screen=role==='display',host=role==='host';
@@ -184,6 +248,7 @@ function board(){
  const sent=room.sent||Object.keys(room.answers);
  let main='';
  if(s.pausedAt)main=`<h3>${esc(s.hold||'الهوست وقّف الجولة مؤقتًا')}</h3>`;
+ else if(k===10&&(s.phase!=='results'||q.solution))main=fileView(s,q)+(s.phase==='intro'?countdown(s):'');
  else if(s.phase==='intro'){
    main=`<div class="cue">${icon(k%2?'50% 0%':'100% 100%')}<div><p>${rules[k]}</p>${badge(prizes[k])}</div></div>${countdown(s)}`;
  }else if(s.phase==='results'){
@@ -195,7 +260,7 @@ function board(){
      else if(q.winner||q.delta[me.team]<0)main+='<div class="splat">'+art([8,8,8])+'</div><p>هاردلك!</p>';
    }
    if(!s.over)main+=countdown(s);
- }else if(k===8)main=mindBoard(s,q,c);else{
+ }else if(k===9)main=nearBoard(q,c,s);else if(k===8)main=mindBoard(s,q,c);else{
    // شاشة العرض لها سجل اتصال مثل اللاعبين. تحديد الدور هو الذي يختار محتوى الشاشة.
    if(screen&&k===2)main=`<div id="memory" class="stripart">${photo(k,c.art)}</div>`;
    if(screen&&k===6)main=`<div class="rebus" dir="ltr">${c.art.map((g,i)=>`<button type="button" class="ls-symbol" data-index="${i}" aria-label="تكبير الرمز ${i+1}">${puzzle([g])}</button>`).join('')}</div>`;
@@ -230,6 +295,7 @@ function links(){
 function controls(){
  const s=room.party7State,q=s.currentRound,k=q?.kind,live=['playing','judging'].includes(s.phase);
  const next=room.queue?.[0],check=k===1?s.buzz.winner?.id:next?.ticket;
+ if(k===10&&live)return fileControls(q,s);
  let ui='';
  if(s.over)ui=button('again','مباراة جديدة بنفس الفرق','red wide');
  else if(!q){
@@ -237,7 +303,10 @@ function controls(){
    ui=`${limitField(limitDraft??s.limit)}<p>كل فقرة تبدأ تلقائيًا بعد النتيجة.</p>${button('start','ابدأ المباراة','red wide','',!P7.roster(room).some(m=>m.online))}${warns.map(w=>'<p class="help">'+esc(w)+'</p>').join('')}`;
  }else{
    if(live&&!s.pausedAt){
-     if(k===8){
+     if(k===9){
+       ui+='<p>الجواب • <bdi>'+fmt9(room.card.key)+'</bdi> '+esc(q.unit)+' • <a target="_blank" rel="noopener noreferrer" href="'+esc(room.card.source)+'">المصدر</a></p>';
+       ui+=q.open?button('nearPay','اعتماد النقاط','gold wide',q.id):button('nearShow',q.show?'العداد يدور…':'كشف التوقعات','gold wide',q.id,!!q.show||!q.tries.a||!q.tries.b);
+     }else if(k===8){
        if(!q.lock)ui+='<label>جوابك السرّي<input id="reply" maxlength="60" autocomplete="off" value="'+esc(draft)+'"></label>'+button('mindLock','ختم الجواب نهائيًا','gold wide');
        else if(!q.show)ui+=button('mindShow','افتح الأظرف','gold wide','',!q.tries.a||!q.tries.b);
        else if(q.open)ui+='<p>اضغط لتصحيح الحكم قبل الاعتماد</p>'+['a','b'].map(t=>button('mindFlip',esc(s.teams[t].name)+(q.marks[t]?' +30':' −5'),q.marks[t]?'green':'red',t)).join('')+button('mindPay','اعتماد الحكم والنقاط','gold wide');
@@ -273,6 +342,9 @@ function myPanel(){
    input=button('buzz',mine?'جاوب!':disabled?'مقفول':'الجرس','buzzer','',disabled);
    if(mine)input+='<p>أنت الأسرع، جاوب بصوتك!</p>';
  }else if(!P7.together(k)&&me.role!=='boss')input='<p>الدور على الريّس. تابعوا شاشة العرض.</p>';
+ else if(k===10)input=q.closed?'أُغلق الاستقبال':room.sent.includes(me.id)?'وصلت الإجابة • بانتظار الحكم':q.tries[t]>=2?'انتهت المحاولتان':`<form id="answer"><label>استنتاج الفريق<textarea id="reply" style="width:100%;font:inherit" maxlength="250" rows="3" required>${esc(draft)}</textarea></label><button class="green" id="cf-send">إرسال الاستنتاج</button></form>`;
+ else if(k===9&&q.tries[t])input='<p>✓ انقفل توقعكم</p>';
+ else if(k===9)input=`<form id="answer"><label>توقعك • ${esc(q.unit)}<input id="reply" dir="ltr" inputmode="${q.unit==='درجة مئوية'?'text':'decimal'}" autocomplete="off" maxlength="20" value="${esc(draft)}" required></label><button class="green">ختم الرقم نهائيًا</button></form>`;
  else if(k===8&&!q.lock)input='<p>انتظر ختم جواب الهوست</p>';
  else if(k===8&&q.tries[t])input=q.open&&!q.dispute?button('object','اعتراض على جواب الهوست','red'):'<p>تم ختم التوقع</p>';
  else if(k===3)input=order(t,true);
@@ -298,6 +370,7 @@ function render(){
  paint(`${top()}<div class="roomcontent">${content}</div><div class="bottom">${end}${foot()}</div>`,'room '+(host?(s.currentRound?'host inplay':'host'):display?'display':'player'));
  window.StageCast?.dress(s,display);
  if(display)LivingStage.show(room,tour,connected,net?.time);
+ if(s.currentRound?.kind===10)tick();
  if(role==='display'&&$('unlock'))$('unlock').hidden=unlocked;
  if(!connected)root.querySelectorAll('.roomcontent button').forEach(b=>b.disabled=true);
 }
@@ -308,6 +381,8 @@ function tick(){
  if(e.textContent!==text)e.textContent=text;
  const q=room.party7State.currentRound,k=q.kind;
  const s=room.party7State;
+ if(k===10)fileTick(q,s,e);
+ if(k===9&&q.show&&!q.open&&$('nr-dial')&&!s.stage?.calm&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('nr-dial').textContent=String(Math.floor(Math.random()*100000)).padStart(5,'0');
  if(k===8)mindTick(q,s);
  if($('remain')){
    const remaining=Math.max(0,s.until-(s.pausedAt||net?.time?.()||Date.now()));
@@ -329,6 +404,7 @@ function tick(){
 }
 setInterval(tick,250);
 function update(r,m){
+ if(whichRound!==r.party7State.currentRound?.id||r.party7State.phase==='results')$('cf-dialog')?.close();
  room=r;me=m;busy=false;
  const s=r.party7State;
  if(m&&r.sent.includes(m.id))draft='';
@@ -432,7 +508,7 @@ root.addEventListener('submit',e=>{
     if(!connected)return say('انتظر الاتصال');
     busy=true;net.send({type:'join',...selection});break;
    case 'answer':
-    if($('sendReply')?.disabled)return;
+    if($('sendReply')?.disabled||$('cf-send')?.disabled)return;
     if(!$('reply').value.trim())return say('اكتب إجابة');
     busy=true;net.send({type:'act',action:'answer',text:$('reply').value,round:whichRound});break;
  }
@@ -464,6 +540,7 @@ root.addEventListener('click',e=>{
      const n=readLimit();if(n===null)return;
      difficultyDraft=limitDraft=null;return net.act(a,{count:n,difficulty:Number($('difficulty').value)});
    }
+   if(a.startsWith('file'))return net.act(a,{id:whichRound,ticket:arg});
    if(a.startsWith('mind')){
      if(a==='mindVoid'&&!confirm('إلغاء السؤال بلا نقاط؟'))return;
      return net.act(a,{id:whichRound,v:a==='mindLock'?$('reply').value:arg})

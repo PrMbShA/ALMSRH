@@ -63,7 +63,7 @@ function openHost(r,events){
    else{m.online=false;P7.touch(r)}
    publish();
  }
- const visited=msg=>Array.isArray(msg.visited)?[...new Set(msg.visited.slice(0,888).filter(x=>typeof x==='string'&&/^[1-8]-(?:0|[1-9]\d?|10\d|110)$/.test(x)))]:[];
+ const visited=msg=>Array.isArray(msg.visited)?[...new Set(msg.visited.slice(0,1110).filter(x=>typeof x==='string'&&/^(?:[1-9]|10)-(?:0|[1-9]\d?|10\d|110)$/.test(x)))]:[];
  function onMessage(c,msg){
    if(!alive||!channels.has(c.id)||!msg||typeof msg!=='object')return;
    c.last=Date.now();
@@ -189,7 +189,7 @@ function restore(code){
  r.members=r.members.filter(P7.player);
  for(const m of r.members)m.online=false;
  const s=r.party7State;
- if(s.currentRound&&!s.over&&!s.pausedAt)s.pausedAt=Date.now();
+ if(s.currentRound?.kind===10&&s.phase==='playing'){const q=s.currentRound;q.frozen=P7.timeLeft(q,Date.now());if(!q.frozen)q.closed=true;s.pausedAt=null}else if(s.currentRound&&!s.over&&!s.pausedAt)s.pausedAt=Date.now();
  P7.touch(r);return r;
 }
 function client(code,display,events){

@@ -11,11 +11,12 @@ window.StagePreview={
    function schedule(fn,ms){clearTimeout(timer);if(auto)timer=setTimeout(fn,ms)}
    function draw(k){
      index++;count++;
-     const kind=k||[8,1,2,7,3,4,5,6][index%8];
-     const ix=kind===8?44:Math.floor(index/8)%MasrahQuestions[kind].length;
+     const kind=k||[10,9,8,1,2,7,3,4,5,6][index%10];
+     const ix=kind===10?(new URLSearchParams(location.search).has("case")?Math.min(110,Math.max(0,(parseInt(new URLSearchParams(location.search).get("case"),10)||1)-1)):2):kind===9?66:kind===8?44:Math.floor(index/9)%MasrahQuestions[kind].length;
      const [prompt,key,value,art,level]=MasrahQuestions[kind][ix];
      const q=s.currentRound={id:P7.uid(),number:count,kind,level,index:ix,startedAt:null,finishedAt:null,pausedMs:0,players:P7.roster(r).map(m=>m.id),value:value||0,duration:kind===2?(8-level)*1000:0,tries:{a:0,b:0},cool:{a:0,b:0},delta:{a:0,b:0},marks:{}};
-     r.card={prompt,key,art};r.answers={};r.order={a:[],b:[]};
+     if(kind===10)q.file=art; if(kind===9){q.unit=art;q.category='هندسة'}
+     r.card={prompt,key,art,source:MasrahQuestions[kind][ix][5]};r.answers={};r.order={a:[],b:[]};
      if(kind===3){
        r.card.items=key.split('|');r.order.a=r.card.items.map((_,i)=>i+1).reverse();r.order.b=[...r.order.a]
      }
@@ -23,7 +24,9 @@ window.StagePreview={
      run();schedule(begin,4000)
    }
    function begin(){
-     const q=s.currentRound;q.startedAt=Date.now();s.phase='playing';s.until=0;run();
+     const q=s.currentRound;q.startedAt=Date.now();if(q.kind===10)q.deadline=q.startedAt+q.file.sec*1000;s.phase='playing';s.until=0;run();
+     if(q.kind===10){schedule(()=>finish(true),14500);return}
+     if(q.kind===9){schedule(()=>{r.guesses={a:'900',b:'800'};q.tries={a:1,b:1};P7.control(r,'nearShow',q.id);run();schedule(()=>{P7.advance(r);run();schedule(()=>{P7.control(r,'nearPay',q.id);run();schedule(()=>draw(),5000)},3400)},4300)},2400);return}
      if(q.kind===8){schedule(()=>{q.lock=true;run();schedule(()=>{q.tries={a:1,b:1};q.show=Date.now();q.showcase={a:'ميسي',b:'دي ماريا'};run();schedule(()=>{q.open='لافيتزي';run();schedule(()=>{r.card.key=q.open;s.result='الهوست اختار العنف اليوم!';for(const t of ['a','b']){q.delta[t]=-5;s.teams[t].score-=5}finish(false)},2600)},4150)},2000)},1500);return}
      if(q.kind===1)schedule(()=>{buzz();schedule(()=>{wrong();schedule(()=>{buzz();schedule(()=>finish(true),1700)},2200)},2000)},4100);
      else if(q.kind===3){
@@ -50,6 +53,7 @@ window.StagePreview={
    }
    function finish(win){
      const q=s.currentRound,team=s.buzz.winner?.team||'a';
+     if(q.kind===10&&s.phase==='playing'){q.closed=true;q.frozen=0;if(win){q.winner=team;q.delta[team]=q.value;s.teams[team].score+=q.value}P7.control(r,'fileReveal',{id:q.id});run();schedule(()=>draw(),11000);return}
      if(win){
        const pts=P7.together(q.kind)?40:P7.points(q,P7.elapsed(s));
        q.delta[team]+=pts;s.teams[team].score+=pts;q.winner=team;

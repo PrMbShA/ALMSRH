@@ -157,7 +157,7 @@ window.LivingStage=(()=>{
      standby.querySelector('small').textContent='دعوة لحضور العرض';
      content.append(standby,root.querySelector('.audience .lists'));root.querySelector('.audience').remove();
    }else if(s.phase==='intro'&&!s.pausedAt){
-     const sign=document.createElement('div');sign.className='ls-warning';sign.textContent=warnings[k]||'الدكتور مخ • ممنوع الكلام!';content.append(sign);
+     const sign=document.createElement('div');sign.className='ls-warning';sign.textContent=k===10?'افتحوا الملف مع أبو عدسة':k===9?'العم حسّاب • قرّب الرقم!':warnings[k]||'الدكتور مخ • ممنوع الكلام!';content.append(sign);
    }
    if(activePlay&&(k===2||k===7)){
      const media=board.querySelector('#memory,#mist');
