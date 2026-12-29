@@ -156,7 +156,7 @@ window.LivingStage=(()=>{
      standby.querySelector('h2').textContent='حيّاكم في المسرح!';
      standby.querySelector('small').textContent='دعوة لحضور العرض';
      content.append(standby,root.querySelector('.audience .lists'));root.querySelector('.audience').remove();
-   }else if(s.phase==='intro'&&!s.pausedAt){
+   }else if(s.phase==='intro'&&!s.pausedAt&&k!==10){
      const sign=document.createElement('div');sign.className='ls-warning';sign.textContent=k===10?'افتحوا الملف مع أبو عدسة':k===9?'العم حسّاب • قرّب الرقم!':warnings[k]||'الدكتور مخ • ممنوع الكلام!';content.append(sign);
    }
    if(activePlay&&(k===2||k===7)){
@@ -284,6 +284,7 @@ window.LivingStage=(()=>{
    shell.classList.toggle('ls-calm',enabled(s,'calm'));
    shell.classList.toggle('ls-frozen',!!s.pausedAt||!online);
    shell.classList.toggle('ls-photo-round',[2,7].includes(s.currentRound?.kind)&&['playing','judging'].includes(s.phase)&&!s.pausedAt);
+   shell.classList.toggle('ls-case-round',s.currentRound?.kind===10&&(!s.pausedAt||s.phase==='results'));
    shell.classList.toggle('ls-preview',tour);
    shell.dataset.phase=s.over?'final':s.phase;
    shell.dataset.lead=s.teams.a.score===s.teams.b.score?'tie':s.teams.a.score>s.teams.b.score?'a':'b';

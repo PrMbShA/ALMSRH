@@ -286,9 +286,9 @@ function investigate(r,action,arg,now){
    if(q.tries.a===2&&q.tries.b===2&&!r.queue.length)shut(q,now);
   }
  }else if(action==='fileReveal'&&q.closed&&!r.queue.length){
-  q.solution=r.card.key;q.proof=r.card.source;q.replay=now;
+  q.solution=r.card.key;q.proof=r.card.source;q.focus=r.card.example?.focus||[];q.replay=now;
   finish(s,q.winner?'حلّها '+s.teams[q.winner].name+' • +'+q.value:'لم يحلّها أحد',now);
-  s.span=11000;if(!s.over)s.until=now+s.span;
+  s.span=Math.max(12000,Math.min(20000,10000+Math.ceil(String(q.proof).length/16)*1000));if(!s.over)s.until=now+s.span;
  }else return 'راجع المؤقت والإجابات المعلّقة';
  touch(r);return ''
 }
@@ -329,6 +329,11 @@ function advance(r,now=Date.now()){
 function control(r,action,arg,now=Date.now()){
  const s=r.party7State,q=s.currentRound,k=q?.kind;
  if(k===10){
+ if(action==='fileNext'){
+  if(s.phase!=='results'||!q.solution||s.over||arg?.id!==q.id)return 'انتهت هذه القضية';
+  if(!next(r,now))return 'بانتظار اتصال المشاركين';
+  touch(r);return '';
+ }
  if(action.startsWith('file'))return investigate(r,action,arg,now);
  if((action==='pause'&&s.phase==='playing')||['correct','wrong','approve','toggle'].includes(action)||q.winner&&s.phase==='playing'&&['skip','final'].includes(action))return 'استخدم لوحة التحقيق';
  }

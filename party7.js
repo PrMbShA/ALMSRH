@@ -19,7 +19,7 @@ const badge=(name,cls='')=>`<span class="tag ${cls}">${name}</span>`;
 const icon=(pos='0% 0%',type='')=>`<i class="actor ${type}" style="background-position:${pos}" aria-hidden="true"></i>`;
 const card=(content,cls='')=>`<section class="sheet ${cls}">${content}</section>`;
 const intro=()=>`<div class="logo">${icon('100% 100%')}<div><small>مسرح 30</small><h1>${title}</h1></div></div>`;
-const foot=()=>`<footer><span>✦</span> <bdi>V3.5.4 ALPHA</bdi> <span>✦</span></footer>`;
+const foot=()=>`<footer><span>✦</span> <bdi>V3.6.4 ALPHA</bdi> <span>✦</span></footer>`;
 const back=()=>`<a class="back" href="./index.html">→ &nbsp; اختيار اللعبة</a>`;
 const homeBtn=()=>`<a href="./party7.html" class="btn pale">الرجوع للغرف</a>`;
 function paint(html,cls=''){
@@ -192,23 +192,62 @@ function nearBoard(q,c,s){
 
 rules.push('حلّوا القضية • محاولتان للريّس • يقبل الهوست الشرح المختصر')
 prizes.push('٢٠ إلى ٥٠ نقطة')
-function exhibit(pic){
- const n=pic.a.length;
- return `<svg viewBox="0 0 ${80*n} 178" xmlns="http://www.w3.org/2000/svg">${[pic.a,pic.b].map((row,j)=>row.map((v,i)=>{
- const symbol=['<circle r="21"/>','<path d="M0 -24L24 18H-24Z"/>','<rect x="-18" y="-18" width="36" height="36"/>','<path d="M0 -25L22 0L0 25L-22 0Z"/>'][v%4];
- return `<g transform="translate(${40+80*i} ${34+104*j})" stroke="#38231e" stroke-width="3"><rect x="-36" y="-30" width="72" height="64" rx="5" fill="#fff2ce"/><g fill="${['#ba402a','#147569','#4166ac','#e8a524'][v>>2]}">${pic.mode===2?'<circle r="25" fill="#ffebbe"/><path d="M0 6V-21" stroke-width="5" transform="rotate('+v%4*90+')"/>':symbol}</g></g>${j?'':'<text x="'+(40+80*i)+'" y="96" fill="#fff4c6" text-anchor="middle" font-size="23">'+(i+1)+'</text>'}`
- }).join('')).join('')}</svg>`
+function cfMark(mark){
+ const icons={
+ 'دائرة':'<circle cx="32" cy="32" r="23"/>',
+ 'مثلث':'<path d="M32 7 58 54H6Z"/>',
+ 'مربع':'<rect x="11" y="11" width="42" height="42" rx="2"/>',
+ 'نجمة':'<path d="M32 5 39 23 58 24 43 37 48 55 32 44 16 55 21 37 6 24 25 23Z"/>',
+ 'هلال':'<path d="M46 5A27 27 0 1 0 57 45 23 23 0 0 1 46 5Z"/>',
+ 'شمس':'<circle cx="32" cy="32" r="17"/><path d="M32 2v8m0 44v8M2 32h8m44 0h8M11 11l6 6m30 30 6 6m0-42-6 6m-30 30-6 6" fill="none"/>',
+ 'تاج':'<path d="M7 15 21 31 32 9 43 31 57 15 51 51H13Z"/>',
+ 'مرساة':'<circle cx="32" cy="12" r="6" fill="none"/><path d="M32 18V54M17 29h30M7 38q0 18 25 18t25-18M7 38l8 1M49 39l8-1" fill="none" stroke-width="5"/>',
+ 'مفتاح':'<circle cx="19" cy="19" r="12" fill="none"/><path d="M28 28 55 55m-13-13 7-7m2 16 6-6" fill="none" stroke-width="6"/>',
+ 'قبعة':'<path d="M15 42 18 16Q31 9 45 16L49 42M6 42Q32 32 58 42L56 50Q32 56 8 50Z"/><path d="M17 31 47 31" fill="none" stroke-width="5"/>',
+ 'مصباح':'<path d="M13 22Q15 8 32 8T51 22L58 40H6Z"/><path d="M32 40V56M18 56H46" fill="none" stroke-width="5"/>',
+ 'جرس':'<path d="M12 46h40L46 37V24Q46 9 32 9T18 24v13Z"/><circle cx="32" cy="53" r="5"/>',
+ 'صندوق':'<path d="M7 18 48 18 58 28 58 54 7 54Z"/><path d="M7 18 16 8H48L58 28H7M27 28v26" fill="none"/>',
+ 'باب':'<rect x="13" y="6" width="38" height="52" rx="1"/><circle cx="42" cy="34" r="3" fill="#fbe1aa"/>',
+ 'جسر':'<path d="M6 39H58V48H6Z"/><path d="M8 38Q32 2 56 38M15 28v11m10-21v21m14-21v21m10-11v11" fill="none"/>',
+ 'ميدالية':'<path d="M22 4 32 22 42 4 51 4 40 32H24L13 4Z" fill="#963629"/><circle cx="32" cy="42" r="18"/>',
+ 'كرسي':'<path d="M19 8h26v27H19zM12 35h41v11H12z"/><path d="M16 46v13m33-13v13" fill="none" stroke-width="5"/>',
+ 'كتاب':'<path d="M9 9H51v45H9Z"/><path d="M16 9v45M20 17h24m-24 8h24" fill="none"/>',
+ 'سمكة':'<path d="M10 32Q30 5 47 27L60 17V47L47 37Q30 59 10 32Z"/><circle cx="20" cy="29" r="2" fill="#382218"/>',
+ 'صدفة':'<path d="M7 27Q8 8 32 8T57 27L40 54H24Z"/><path d="M32 10V50M17 14 29 50M47 14 35 50" fill="none"/>',
+ 'طائر':'<path d="M8 22Q20 16 30 31Q42 11 56 15Q47 30 35 35L43 46 26 42 15 50 18 36Z"/>',
+ 'ريشة':'<path d="M12 53Q3 25 49 8 60 38 12 53Z"/><path d="M7 59 49 8" fill="none"/>',
+ 'سحابة':'<path d="M18 49Q0 43 10 30Q8 15 25 19Q33 4 46 19Q62 21 58 39Q56 51 42 49Z"/>',
+ 'زجاج':'<rect x="11" y="6" width="42" height="52" rx="2" fill="#a7c7bf"/><path d="m16 28 21-15M17 38l30-21" fill="none" stroke="#f6e8bf"/>',
+ 'لوح':'<rect x="10" y="5" width="44" height="54" rx="2" fill="#707a7e"/>',
+ '□':'<rect x="8" y="8" width="48" height="48" fill="none"/>'
+ };
+ let shape=icons[mark];
+ if(mark.startsWith('clock:')){let h=Number(mark.slice(6))%12;shape='<circle cx="32" cy="32" r="27" fill="#f3dfac"/><path d="M32 9V14M55 32H50M32 55V50M9 32H14M32 32V9" fill="none"/><path d="M32 32V16" transform="rotate('+(h*30)+' 32 32)" stroke-width="5"/><circle cx="32" cy="32" r="3"/>'}
+ if(mark.startsWith('window:'))shape='<rect x="10" y="7" width="44" height="50" fill="'+(mark.endsWith(':off')?'#3c4241':'currentColor')+'"/><path d="M32 7V57M10 32H54" fill="none" stroke="#382218" stroke-width="4"/>';
+ if(mark==='short'||mark==='long')shape='<rect x="'+(mark==='short'?25:6)+'" y="26" width="'+(mark==='short'?14:52)+'" height="12" rx="5" fill="currentColor"/>';
+ return shape?'<svg viewBox="0 0 64 64" aria-hidden="true" fill="currentColor" stroke="#432c20" stroke-width="2.6" stroke-linejoin="round">'+shape+'</svg>':'<bdi class="cf-marktext">'+esc(mark)+'</bdi>';
+}
+function exhibit(pic,focus=[]){
+ // Compatibility with an already-open room created by the previous version.
+ if(!pic.rows){const n=pic.a?.length||0;if(!n)return '';pic={caption:'دليل مقارنة',rows:[pic.a,pic.b].map((v,i)=>({label:i?'بعد':'قبل',cells:v.map((x,j)=>({text:String(j+1),mark:pic.mode===2?'clock:'+([12,3,6,9][x%4]):['دائرة','مثلث','مربع','نجمة'][x%4],tone:['red','green','blue','gold'][x>>2],sub:pic.mode===2?'': ['أحمر','أخضر','أزرق','أصفر'][x>>2]}))}))}}
+ let num=0;
+ return '<div class="cf-exhibit"><div class="cf-exhibit-title">'+esc(pic.caption||'لوحة الأدلة')+'</div>'+pic.rows.map(row=>'<div class="cf-e-row">'+(row.label?'<span class="cf-row-label">'+esc(row.label)+'</span>':'')+'<div class="cf-e-cells" dir="ltr" style="--cells:'+row.cells.length+'">'+row.cells.map(c=>{
+ const idx=num++,tone=/أزرق|سماوي|زرقاء/.test(c.sub||'')?'blue':/أخضر|خضراء/.test(c.sub||'')?'green':(['gold','silver','red','teal','dark','green','blue'].includes(c.tone)?c.tone:'silver');
+ return '<div class="cf-e-cell '+(focus.includes(idx)?'cf-e-focus ':'')+'cf-tone-'+tone+'" style="--cf-step:'+Math.max(0,focus.indexOf(idx))+'"><span dir="rtl" class="cf-cell-label">'+esc(c.text)+'</span><span class="cf-mark">'+cfMark(String(c.mark||''))+'</span>'+(c.sub?'<small dir="rtl">'+esc(c.sub)+'</small>':'')+'</div>';
+ }).join('')+'</div></div>').join('')+'</div>';
 }
 function fileView(s,q){
  const f=q.file,done=q.solution,intro=s.phase==='intro';
- return `<article class="cf ${s.stage?.calm?'still':''} ${f.secret?'secret':''} ${done?'solved':''}">
- ${s.stage?.actors===false?'':'<div class="cf-wing"><i class="cf-clock"></i><i class="cf-lamp"></i><div class="lens" aria-label="أبو عدسة"></div><div class="cf-desk"><i></i></div></div>'}
- <section><header>${f.secret?'ملف سرّي • ':''}${esc(f.title)}</header>
- ${intro?'<strong>مع أبو عدسة • '+f.sec+' ثانية • '+q.value+' نقطة</strong>':done?`<div class="cf-trace">${f.clues.slice(0,3).map((v,i)=>'<span style="--i:'+i+'">'+esc(v)+'</span>').join('')}</div><strong>${esc(done)}</strong><div>${esc(q.proof)}</div><b class="cf-stamp">أُغلقت القضية</b> • ${esc(s.result)}${s.over?'<div>نهاية المباراة • '+esc(s.teams.a.score===s.teams.b.score?'تعادل':(s.teams.a.score>s.teams.b.score?s.teams.a:s.teams.b).name)+'</div>':countdown(s)}`:
- `<div class="cf-clues">${f.clues.map(x=>'<div>'+esc(x)+'</div>').join('')}</div>
- ${f.pic?'<button class="cf-pic" type="button" aria-label="تكبير الدليل">'+exhibit(f.pic)+'</button>':''}
- <strong>${esc(f.ask)}</strong><small>${q.closed?(q.winner?'تم اعتماد حل • بانتظار الكشف':'انتهى الاستقبال • بانتظار التحكيم'):q.frozen!=null?'الوقت متوقف • الإجابات مفتوحة':''}</small>`}
- </section></article>`
+ const story=f.story||f.clues[0],clues=f.story?f.clues:f.clues.slice(1),place=f.place||'مكتب التحقيق';
+ const scene=Number.isInteger(f.scene)?Math.min(11,Math.max(0,f.scene)):4;
+ const scenery='<div class="cf-scene" style="--cf-x:'+(scene%4*100/3)+'%;--cf-y:'+(Math.floor(scene/4)*50)+'%"><div class="cf-scene-art" role="img" aria-label="'+esc(place)+'"></div><span class="cf-place">'+esc(place)+' <small>رسم للموقع • ليس دليلًا</small></span>'+(s.stage?.actors===false?'':'<div class="cf-wing"><div class="lens" aria-label="أبو عدسة"></div><div class="cf-desk"></div></div>')+'</div>';
+ const plate=f.pic?'<button class="cf-pic" type="button" aria-label="تكبير لوحة الأدلة">'+exhibit(f.pic,done?q.focus||[]:[])+'</button>':'';
+ const status=q.closed?(q.winner?'تم اعتماد الحل • بانتظار الكشف':'انتهى استقبال الإجابات • بانتظار التحكيم'):q.frozen!=null?'الوقت متوقف • الإجابات مفتوحة':'';
+ let content;
+ if(intro)content='<div class="cf-intro">'+scenery+'<div><span class="cf-kicker">'+(f.secret?'ملف سرّي':'ملف القضية')+' • '+String(f.num).padStart(3,'0')+'</span><h3>'+esc(f.title)+'</h3><p>'+esc(place)+'</p><strong>'+f.sec+' ثانية • '+q.value+' نقطة</strong>'+countdown(s)+'</div></div>';
+ else if(done)content='<div class="cf-head"><span>كشف الحقيقة</span><b class="cf-stamp">أُغلقت القضية</b></div><div class="cf-layout cf-result"><div class="cf-copy"><h3>'+esc(f.title)+'</h3><strong class="cf-answer">'+esc(done)+'</strong><div class="cf-proof">'+esc(q.proof)+'</div><div class="cf-trace">'+clues.slice(0,3).map((v,i)=>'<span style="--i:'+i+'"><b>'+String(i+1)+'</b> '+esc(v)+'</span>').join('')+'</div></div><div class="cf-visual">'+scenery+plate+'</div></div><div class="cf-end"><strong>'+esc(s.result)+'</strong>'+(s.over?'<div>نهاية المباراة • '+esc(s.teams.a.score===s.teams.b.score?'تعادل':(s.teams.a.score>s.teams.b.score?s.teams.a:s.teams.b).name)+'</div>':countdown(s))+'</div>';
+ else content='<div class="cf-head"><span>ملف '+String(f.num).padStart(3,'0')+' · '+esc(place)+'</span><strong>'+esc(f.title)+'</strong></div><div class="cf-layout '+(f.pic?'cf-has-plate':'cf-no-plate')+'"><div class="cf-copy"><div class="cf-story">'+esc(story)+'</div><div class="cf-clues">'+clues.map((x,i)=>'<div><b>'+String(i+1)+'</b><span>'+esc(x)+'</span></div>').join('')+'</div></div><div class="cf-visual">'+scenery+plate+'</div></div><div class="cf-ask"><span>المطلوب</span><strong>'+esc(f.ask)+'</strong>'+(status?'<small>'+esc(status)+'</small>':'')+'</div>';
+ return '<article class="cf '+(s.stage?.calm?'still ':'')+(f.secret?'secret ':'')+(done?'solved ':'')+(intro?'cf-opening ':'')+(f.pic?'cf-with-plate':'')+'" data-case="'+(Number(f.num)||0)+'">'+content+'</article>';
 }
 function fileControls(q,s){
  const a=room.queue[0],b=(id,title,cls='gold',ticket='')=>button('file'+id,title,cls,ticket);
@@ -229,7 +268,7 @@ function fileTick(q,s,e){
  if(!wing.dataset.portrait){
   wing.dataset.portrait='1';
   const people=[['فلفول','ff00'],['سكوب','sc00'],['بروجكتر','pj00'],['الفشار',0],['الطماطم',4],['الذرة',5],['الناتشوز',3],['البطاطس',6]];
-  const faces=people.filter(([name])=>q.file.clues.join(' ').includes(name)).slice(0,3);
+  const faces=people.filter(([name])=>[q.file.story,...q.file.clues].join(' ').includes(name)).slice(0,3);
   wing.querySelector('.cf-desk').innerHTML=faces.map(([name,p])=>'<i title="'+name+'" style="background-image:url(./'+(typeof p==='string'?p:'characters')+'.webp);background-size:'+(typeof p==='string'?'contain':'300% 300%;background-position:'+p%3*50+'% '+Math.floor(p/3)*50+'%')+'"></i>').join('')||'<i></i>';
  }
  const t=(now-(q.replay||q.startedAt||s.until-4000))/1000;
@@ -238,7 +277,11 @@ function fileTick(q,s,e){
 }
 root.addEventListener('click',ev=>{
  const pic=ev.target.closest('.cf-pic');if(!pic)return;
- const d=document.createElement('dialog');d.id='cf-dialog';d.innerHTML=pic.innerHTML+'<button>إغلاق</button>';document.body.append(d);d.onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal()
+ if(document.getElementById('cf-dialog'))return;
+ const d=document.createElement('dialog');d.id='cf-dialog';d.dataset.round=whichRound;d.dataset.phase=room.party7State.phase;d.setAttribute('aria-label','لوحة الأدلة المكبّرة');
+ d.innerHTML='<button type="button" class="cf-exit">إغلاق ×</button>'+pic.innerHTML;
+ document.body.append(d);d.querySelector('.cf-exit').onclick=()=>d.close();
+ d.addEventListener('click',e=>{if(e.target===d)d.close()});d.onclose=()=>d.remove();d.showModal()
 })
 
 function board(){
@@ -247,8 +290,8 @@ function board(){
  if(!q)return card(`<div class="standby">${icon('100% 100%')}<div><small>الغرفة مفتوحة</small><h2>بانتظار إشارة الهوست</h2><p>ادخل «${title}» من جوالك واكتب الرمز</p><div class="code">${code}</div></div></div>`,'board');
  const sent=room.sent||Object.keys(room.answers);
  let main='';
- if(s.pausedAt)main=`<h3>${esc(s.hold||'الهوست وقّف الجولة مؤقتًا')}</h3>`;
- else if(k===10&&(s.phase!=='results'||q.solution))main=fileView(s,q)+(s.phase==='intro'?countdown(s):'');
+ if(s.pausedAt&&!(k===10&&s.phase==='results'&&q.solution))main=`<h3>${esc(s.hold||'الهوست وقّف الجولة مؤقتًا')}</h3>`;
+ else if(k===10&&(s.phase!=='results'||q.solution))main=fileView(s,q);
  else if(s.phase==='intro'){
    main=`<div class="cue">${icon(k%2?'50% 0%':'100% 100%')}<div><p>${rules[k]}</p>${badge(prizes[k])}</div></div>${countdown(s)}`;
  }else if(s.phase==='results'){
@@ -296,6 +339,9 @@ function controls(){
  const s=room.party7State,q=s.currentRound,k=q?.kind,live=['playing','judging'].includes(s.phase);
  const next=room.queue?.[0],check=k===1?s.buzz.winner?.id:next?.ticket;
  if(k===10&&live)return fileControls(q,s);
+ if(k===10&&s.phase==='results'&&q.solution&&!s.over){
+   return card('<h3>مراجعة مشهد الحل</h3><div class="line">'+button('pause',s.pausedAt?'استئناف الانتقال':'تثبيت مشهد الحل','gold')+button('fileNext','الفقرة التالية الآن','green')+'</div>'+button('final','إنهاء المباراة','pale')+LivingStage.options(s)+mixer(s.sound),'controls');
+ }
  let ui='';
  if(s.over)ui=button('again','مباراة جديدة بنفس الفرق','red wide');
  else if(!q){
@@ -358,6 +404,7 @@ function myPanel(){
 function render(){
  if(!room)return;
  const s=room.party7State;
+ const fileDialog=document.getElementById('cf-dialog');if(fileDialog&&(fileDialog.dataset.round!==s.currentRound?.id||fileDialog.dataset.phase!==s.phase))fileDialog.close();
  if(whichRound!==s.currentRound?.id){if(whichRound)window.scrollTo(0,0);draft='';whichRound=s.currentRound?.id}
  const host=role==='host',display=role==='display';
  const end=host?button('end','إنهاء الغرفة','ghost'):button('exit',display?'خروج من العرض':'مغادرة الغرفة','ghost');
@@ -405,7 +452,7 @@ function tick(){
 }
 setInterval(tick,250);
 function update(r,m){
- if(whichRound!==r.party7State.currentRound?.id||r.party7State.phase==='results')$('cf-dialog')?.close();
+ if(whichRound!==r.party7State.currentRound?.id||room?.party7State.phase!==r.party7State.phase)$('cf-dialog')?.close();
  room=r;me=m;busy=false;
  const s=r.party7State;
  if(m&&r.sent.includes(m.id))draft='';
