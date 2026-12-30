@@ -274,6 +274,51 @@ window.LivingStage=(()=>{
    }
    last=incoming;
  }
+ // التجربة محلية لشاشة العرض وحدها، والمفتاح مغلق افتراضيًا.
+ const trial=new URLSearchParams(location.search).get('mae')==='1';
+ let load=null,broken=false,legacy=false,stillImage,latest=null,strikes=0;
+ function previous(){
+   if(!latest)return;
+   if(window.Felfool?.watch){
+     try{window.Felfool.watch(...latest);legacy=true;return}catch{try{window.Felfool?.close()}catch{}}
+   }
+   if(!stillImage){
+     const img=stillImage=new Image();img.alt='';img.className='ff-stage';
+     img.style.cssText='object-fit:contain;box-sizing:border-box;padding:130px 0 14px;pointer-events:none';
+     img.onerror=()=>img.remove();img.src='./mae/characters/felfool/standby.webp';
+     latest[0].append(img);
+   }
+ }
+ function fallback(){
+   broken=true;try{window.MAEParty?.close()}catch{}
+   try{previous()}catch{}
+ }
+ function dispatch(){
+   if(!latest)return;
+   if(broken)return previous();
+   try{window.MAEParty.watch(...latest)}catch(e){
+     if(++strikes>=3)fallback();
+     else try{window.MAEParty?.fail(e)}catch{}
+   }
+ }
+ function experimental(host,state,online,clock){
+   latest=[host,state,online,clock||Date.now];
+   if(broken)return previous();
+   if(load){if(window.MAEParty)dispatch();return}
+   if(state.stage?.actors===false)return;
+   window.MAEFallback=fallback;
+   load=document.createElement('script');
+   load.src='./mae/party7-370.js';load.async=true;
+   load.onerror=fallback;
+   load.onload=()=>{try{if(window.MAEParty)dispatch();else fallback()}catch{fallback()}};
+   document.head.append(load);
+ }
+ function detach(){
+   latest=null;
+   try{window.MAEParty?.close()}catch{}
+   if(legacy)try{window.Felfool?.close()}catch{}
+   legacy=false;stillImage?.remove();stillImage=null;
+ }
  function show(r,tour,online,clock=Date.now){
    if(!shell)mount();
    connected=online;
@@ -290,7 +335,7 @@ window.LivingStage=(()=>{
    shell.dataset.lead=s.teams.a.score===s.teams.b.score?'tie':s.teams.a.score>s.teams.b.score?'a':'b';
    layout(r,tour);
    Presenters.direct(shell,s,clock||Date.now);
-   window.Felfool?.watch(shell,s,online);
+   try{if(trial)experimental(shell,s,online,clock);else window.Felfool?.watch(shell,s,online)}catch(e){if(trial)fallback()}
    window.Scoop?.watch(shell,s,online,clock||Date.now);
    window.Projector?.watch(shell,s,online,clock||Date.now);
    react(s,r.members.filter(m=>P7.player(m)&&m.online).length,clock);
@@ -301,7 +346,7 @@ window.LivingStage=(()=>{
    window.visualViewport?.removeEventListener('resize',fit);
    dismiss();
    document.body.classList.remove('ls-on','ls-portrait');
-   document.body.prepend(root);window.Projector?.close();window.Scoop?.close();window.Felfool?.close();shell.remove();shell=null;pit.close();last={};menu=false
+   document.body.prepend(root);window.Projector?.close();window.Scoop?.close();try{if(trial)detach();else window.Felfool?.close()}catch{}shell.remove();shell=null;pit.close();last={};menu=false
  }
  return {options,show,close,toggleMenu,full,prank:n=>pit?.joke(n),hold:v=>pausedDemo=v};
 })();

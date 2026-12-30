@@ -15,7 +15,7 @@ window.StagePreview={
      const ix=kind===10?(new URLSearchParams(location.search).has("case")?Math.min(110,Math.max(0,(parseInt(new URLSearchParams(location.search).get("case"),10)||1)-1)):2):kind===9?66:kind===8?44:Math.floor(index/9)%MasrahQuestions[kind].length;
      const [prompt,key,value,art,level]=MasrahQuestions[kind][ix];
      const q=s.currentRound={id:P7.uid(),number:count,kind,level,index:ix,startedAt:null,finishedAt:null,pausedMs:0,players:P7.roster(r).map(m=>m.id),value:value||0,duration:kind===2?(8-level)*1000:0,tries:{a:0,b:0},cool:{a:0,b:0},delta:{a:0,b:0},marks:{}};
-     if(kind===10)q.file=art; if(kind===9){q.unit=art;q.category='هندسة'}
+     if(kind===10){q.file=art;if(new URLSearchParams(location.search).get('mae')==='1')r.queue=[]} if(kind===9){q.unit=art;q.category='هندسة'}
      r.card={prompt,key,art,source:MasrahQuestions[kind][ix][5],example:MasrahQuestions[kind][ix][6]};r.answers={};r.order={a:[],b:[]};
      if(kind===3){
        r.card.items=key.split('|');r.order.a=r.card.items.map((_,i)=>i+1).reverse();r.order.b=[...r.order.a]
